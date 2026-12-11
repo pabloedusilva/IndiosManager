@@ -24,7 +24,7 @@ const allowedOrigins = [
 
 // Em produção, adiciona domínios do Render automaticamente
 if (process.env.NODE_ENV === 'production') {
-  allowedOrigins.push('https://indios-churrasco-gourmet.onrender.com')
+  allowedOrigins.push('https://indios.onrender.com')
   if (process.env.CLIENT_URL) {
     allowedOrigins.push(process.env.CLIENT_URL)
   }
