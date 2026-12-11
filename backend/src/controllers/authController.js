@@ -1,5 +1,6 @@
 // =============================================================
 //  controllers/authController.js — Login, logout e verificação
+//  Com suporte melhorado para dispositivos móveis
 // =============================================================
 
 const bcrypt = require('bcryptjs')
@@ -10,14 +11,22 @@ const JWT_SECRET     = process.env.JWT_SECRET
 const JWT_EXPIRES_IN = process.env.JWT_EXPIRES_IN || '7d'
 const IS_PROD        = process.env.NODE_ENV === 'production'
 
-// Configuração padrão do cookie de autenticação
+/**
+ * Configuração do cookie de autenticação
+ * 
+ * Mobile: Em produção, usa sameSite: 'none' + secure: true para permitir
+ * cookies em contexto cross-site (PWA, apps mobile, etc)
+ * 
+ * Desktop: Em desenvolvimento, usa sameSite: 'lax' para testes locais
+ */
 function cookieOptions() {
   return {
-    httpOnly: true,                     // inacessível via JS no cliente
-    secure:   IS_PROD,                  // HTTPS only em produção
-    sameSite: IS_PROD ? 'none' : 'lax', // 'none' permite cross-site em produção
+    httpOnly: true,                     // Inacessível via JS no cliente
+    secure:   IS_PROD,                  // HTTPS only em produção (obrigatório para sameSite: none)
+    sameSite: IS_PROD ? 'none' : 'lax', // 'none' permite cross-site (mobile/PWA)
     path:     '/',
-    maxAge:   7 * 24 * 60 * 60 * 1000, // 7 dias em ms
+    maxAge:   7 * 24 * 60 * 60 * 1000,  // 7 dias em ms
+    // domain não é especificado para funcionar em subdomínios
   }
 }
 
@@ -25,6 +34,13 @@ function cookieOptions() {
 async function login(req, res, next) {
   try {
     const { usuario, senha } = req.body
+
+    // Log para debug em mobile
+    if (process.env.DEBUG_AUTH === 'true') {
+      console.log('[Auth] Tentativa de login:', usuario)
+      console.log('[Auth] IS_PROD:', IS_PROD)
+      console.log('[Auth] Cookie options:', cookieOptions())
+    }
 
     if (!usuario || !senha) {
       return res.status(400).json({
@@ -55,12 +71,20 @@ async function login(req, res, next) {
 
     res.cookie('auth_token', token, cookieOptions())
 
+    if (process.env.DEBUG_AUTH === 'true') {
+      console.log('[Auth] Login bem-sucedido:', user.usuario)
+      console.log('[Auth] Token gerado e cookie enviado')
+    }
+
     return res.json({
       success: true,
       message: 'Login realizado com sucesso.',
       usuario: { id: user.id, usuario: user.usuario, role: user.role },
     })
   } catch (err) {
+    if (process.env.DEBUG_AUTH === 'true') {
+      console.error('[Auth] Erro no login:', err.message)
+    }
     next(err)
   }
 }

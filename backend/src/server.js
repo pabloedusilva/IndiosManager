@@ -15,9 +15,34 @@ const PORT = process.env.PORT || 3333
 //  MIDDLEWARES GLOBAIS
 // =============================================================
 
-// CORS
+// CORS - Configuração melhorada para mobile
+const allowedOrigins = [
+  process.env.CLIENT_URL || 'http://localhost:5173',
+  'http://localhost:5173',
+  'http://localhost:5174', // Vite preview
+]
+
+// Em produção, adiciona domínios do Render automaticamente
+if (process.env.NODE_ENV === 'production') {
+  allowedOrigins.push('https://indios-churrasco-gourmet.onrender.com')
+  if (process.env.CLIENT_URL) {
+    allowedOrigins.push(process.env.CLIENT_URL)
+  }
+}
+
 app.use(cors({
-  origin: process.env.CLIENT_URL || 'http://localhost:5173',
+  origin: function (origin, callback) {
+    // Permite requisições sem origin (mobile apps, Postman, etc)
+    if (!origin) return callback(null, true)
+    
+    // Verifica se a origin está na lista permitida
+    if (allowedOrigins.includes(origin)) {
+      callback(null, true)
+    } else {
+      console.warn('[CORS] Origin não permitida:', origin)
+      callback(new Error('Not allowed by CORS'))
+    }
+  },
   credentials: true,
   exposedHeaders: ['Content-Disposition', 'X-Partial-Download', 'X-Downloaded-Count', 'X-Total-Count', 'X-Partial-Success', 'X-Failed-Count']
 }))
@@ -27,10 +52,20 @@ app.use(express.json({ limit: '50mb' }))
 app.use(express.urlencoded({ extended: true, limit: '50mb' }))
 app.use(cookieParser())
 
-// Log de requisições (dev)
+// Log de requisições (dev) - Melhorado
 if (process.env.NODE_ENV === 'development') {
   app.use((req, res, next) => {
     console.log(`${req.method} ${req.path}`)
+    next()
+  })
+}
+
+// Log de cookies e autenticação (para debug em mobile)
+if (process.env.DEBUG_AUTH === 'true') {
+  app.use((req, res, next) => {
+    console.log('[Auth Debug] Path:', req.path)
+    console.log('[Auth Debug] Cookies:', req.cookies)
+    console.log('[Auth Debug] Has auth_token:', !!req.cookies?.auth_token)
     next()
   })
 }
