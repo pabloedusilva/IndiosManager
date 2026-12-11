@@ -5,6 +5,12 @@ Todas as mudanças notáveis deste projeto são documentadas aqui.
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.0/)
 e este projeto segue [Semantic Versioning](https://semver.org/lang/pt-BR/).
 
+## [2.12.1](https://github.com/pabloedusilva/IndiosManager/compare/v2.12.0...v2.12.1) (2026-12-11)
+
+### Correções de Bugs
+
+* **relatorios:** corrige rotas e validações do sistema de relatórios ([03dd50f](https://github.com/pabloedusilva/IndiosManager/commit/03dd50f6bc7ac3bd0349de3bb2e9d2955422c35d))
+
 ## [2.12.0](https://github.com/pabloedusilva/IndiosManager/compare/v2.11.1...v2.12.0) (2026-10-18)
 
 ### Novas Funcionalidades
