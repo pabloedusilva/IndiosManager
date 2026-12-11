@@ -5,6 +5,12 @@ Todas as mudanças notáveis deste projeto são documentadas aqui.
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.0/)
 e este projeto segue [Semantic Versioning](https://semver.org/lang/pt-BR/).
 
+## [2.13.0](https://github.com/pabloedusilva/IndiosManager/compare/v2.12.3...v2.13.0) (2026-12-11)
+
+### Novas Funcionalidades
+
+* atualizar domínio e corrigir autenticação mobile ([86a843f](https://github.com/pabloedusilva/IndiosManager/commit/86a843fb53ecffb46344566efda21c8402b4603c))
+
 ## [2.12.3](https://github.com/pabloedusilva/IndiosManager/compare/v2.12.2...v2.12.3) (2026-12-11)
 
 ### Correções de Bugs
