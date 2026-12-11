@@ -366,11 +366,18 @@ const listarRelatorios = async (req, res, next) => {
 // Gera o relatório de um mês específico sob demanda
 // Regra: só pode gerar relatórios de meses anteriores, a partir do dia 01 do mês seguinte
 const gerarRelatorio = async (req, res, next) => {
+  console.log('[Estatísticas] gerarRelatorio chamado')
+  console.log('[Estatísticas] req.params:', req.params)
+  console.log('[Estatísticas] req.body:', req.body)
+  
   try {
     const { mes } = req.params
     
+    console.log('[Estatísticas] Mês solicitado:', mes)
+    
     // Validar formato do mês
     if (!mes || !/^\d{4}-\d{2}$/.test(mes)) {
+      console.log('[Estatísticas] Formato de mês inválido:', mes)
       return res.status(400).json({ 
         success: false, 
         message: 'Mês inválido. Use o formato YYYY-MM.' 
@@ -381,16 +388,24 @@ const gerarRelatorio = async (req, res, next) => {
     const hoje = new Date()
     const [anoMes, mesMes] = mes.split('-').map(Number)
     
+    console.log('[Estatísticas] Data atual:', hoje.toISOString())
+    console.log('[Estatísticas] Ano/Mês solicitado:', anoMes, mesMes)
+    
     // Criar data do primeiro dia do mês solicitado
     const primeiroDiaMesSolicitado = new Date(anoMes, mesMes - 1, 1)
     
     // Criar data do primeiro dia do mês seguinte ao solicitado
     const primeiroDiaMesSeguinte = new Date(anoMes, mesMes, 1)
     
+    console.log('[Estatísticas] Primeiro dia do mês seguinte:', primeiroDiaMesSeguinte.toISOString())
+    
     // Verificar se estamos no mês solicitado ou antes do dia 01 do mês seguinte
     if (hoje < primeiroDiaMesSeguinte) {
       // Ainda não chegou o dia 01 do mês seguinte
       const mesAtualHoje = hoje.getFullYear() + '-' + String(hoje.getMonth() + 1).padStart(2, '0')
+      
+      console.log('[Estatísticas] Mês atual (hoje):', mesAtualHoje)
+      console.log('[Estatísticas] Hoje < primeiro dia mês seguinte - BLOQUEADO')
       
       if (mes === mesAtualHoje) {
         return res.status(403).json({ 
@@ -408,8 +423,13 @@ const gerarRelatorio = async (req, res, next) => {
       })
     }
 
+    console.log('[Estatísticas] Validação de data OK - pode gerar')
+
     // Verificar se o relatório já existe
     const relatorioExistente = await EstatisticasModel.buscarRelatorio(mes)
+    
+    console.log('[Estatísticas] Relatório existente:', relatorioExistente ? 'SIM' : 'NÃO')
+    
     if (relatorioExistente) {
       return res.status(200).json({ 
         success: true, 
@@ -419,19 +439,28 @@ const gerarRelatorio = async (req, res, next) => {
       })
     }
 
+    console.log('[Estatísticas] Buscando estatísticas do mês...')
+
     // Buscar estatísticas do mês
     const stats = await EstatisticasModel.estatisticasMes(mes)
     
+    console.log('[Estatísticas] Estatísticas obtidas:', stats ? 'SIM' : 'NÃO')
+    console.log('[Estatísticas] Total de pedidos:', stats?.resumo?.totalPedidos)
+    
     if (!stats || !stats.resumo) {
+      console.log('[Estatísticas] Sem dados para o mês')
       return res.status(404).json({ 
         success: false, 
         message: 'Não há dados disponíveis para este mês.' 
       })
     }
 
+    console.log('[Estatísticas] Salvando relatório no banco...')
+
     // Salvar relatório no banco
     await EstatisticasModel.salvarRelatorio(mes, stats)
     
+    console.log('[Estatísticas] Relatório salvo com sucesso!')
     console.log(`[Estatísticas] Relatório de ${mes} gerado manualmente`)
     
     return res.status(201).json({ 
@@ -444,6 +473,7 @@ const gerarRelatorio = async (req, res, next) => {
     
   } catch (err) {
     console.error('[Estatísticas] Erro ao gerar relatório:', err.message)
+    console.error('[Estatísticas] Stack:', err.stack)
     next(err)
   }
 }
