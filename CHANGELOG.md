@@ -5,6 +5,16 @@ Todas as mudanças notáveis deste projeto são documentadas aqui.
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.0/)
 e este projeto segue [Semantic Versioning](https://semver.org/lang/pt-BR/).
 
+## [2.12.2](https://github.com/pabloedusilva/IndiosManager/compare/v2.12.1...v2.12.2) (2026-12-11)
+
+### Correções de Bugs
+
+* **auth:** corrige autenticação mobile e configurações de CORS ([b60aed4](https://github.com/pabloedusilva/IndiosManager/commit/b60aed403dc3001dbe9b4fba297eca76861d63a6))
+
+### Manutenção
+
+* sincronizar versões dos package.json para v2.12.0 [skip ci] ([7ee6020](https://github.com/pabloedusilva/IndiosManager/commit/7ee60205b37b32220b31d9911d0de1f7ae74839f))
+
 ## [2.12.1](https://github.com/pabloedusilva/IndiosManager/compare/v2.12.0...v2.12.1) (2026-12-11)
 
 ### Correções de Bugs
