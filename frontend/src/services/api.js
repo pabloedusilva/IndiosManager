@@ -1,9 +1,11 @@
 // =============================================================
 //  services/api.js — Cliente HTTP para comunicação com backend
+//  Com suporte melhorado para autenticação via cookies
 //
 //  · Usa variável de ambiente para URL do backend
 //  · Desenvolvimento: http://localhost:3333
 //  · Produção: https://api.indios.onrender.com
+//  · IMPORTANTE: credentials: 'include' em todas as requisições
 // =============================================================
 
 // URL base do backend (vem do .env)
@@ -14,7 +16,7 @@ async function request(path, method, body) {
   const options = {
     method,
     headers: { 'Content-Type': 'application/json' },
-    credentials: 'include', // necessário para enviar/receber o cookie httpOnly de auth
+    credentials: 'include', // ✅ CRÍTICO: Envia cookies httpOnly em TODAS as requisições
   }
   if (body !== undefined) {
     options.body = JSON.stringify(body)

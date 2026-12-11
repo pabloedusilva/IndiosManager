@@ -186,6 +186,8 @@ export default defineConfig({
   },
   // ── Proxy de desenvolvimento ────────────────────────────────
   server: {
+    host: true, // ✅ Permite acesso externo (mobile na mesma rede)
+    port: 5173,
     proxy: {
       '/api': {
         target: 'http://localhost:3333',
