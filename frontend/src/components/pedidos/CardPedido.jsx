@@ -7,7 +7,7 @@ import ModalPagamento from './ModalPagamento'
 import ModalAdicionarItens from './ModalAdicionarItens'
 import { formatarMoeda, formatarHora } from '../../utils/formatters'
 import {
-  MdVisibility, MdCancel, MdKitchen, MdPayment,
+  MdVisibility, MdCancel, MdDoneAll, MdPayment,
   MdMoreVert, MdAccessTime, MdAdd,
 } from 'react-icons/md'
 
@@ -18,7 +18,55 @@ const accentMap = {
   cancelado: 'border-l-red-300 opacity-50',
 }
 
-export default function CardPedido({ pedido }) {
+const backgroundHojeMap = {
+  preparando: 'bg-amber-100/90 dark:bg-amber-900/30',
+  pronto:     'bg-emerald-100/90 dark:bg-emerald-900/30',
+  finalizado: 'bg-gray-100/90 dark:bg-gray-900/30',
+  cancelado:  'bg-red-100/90 dark:bg-red-900/30',
+}
+
+const backgroundAntigoMap = 'bg-gray-200/90 dark:bg-gray-700/40'
+
+const badgeAntigoMap = {
+  preparando: 'bg-amber-200 dark:bg-amber-800/60 text-amber-800 dark:text-amber-200 border border-amber-300 dark:border-amber-700',
+  pronto:     'bg-emerald-200 dark:bg-emerald-800/60 text-emerald-800 dark:text-emerald-200 border border-emerald-300 dark:border-emerald-700',
+  finalizado: 'bg-gray-200 dark:bg-gray-800/60 text-gray-800 dark:text-gray-200 border border-gray-300 dark:border-gray-700',
+  cancelado:  'bg-red-200 dark:bg-red-800/60 text-red-800 dark:text-red-200 border border-red-300 dark:border-red-700',
+}
+
+const ringAntigoMap = {
+  preparando: 'ring-2 ring-amber-400/50',
+  pronto:     'ring-2 ring-emerald-400/50',
+  finalizado: 'ring-2 ring-gray-400/50',
+  cancelado:  'ring-2 ring-red-400/50',
+}
+
+/**
+ * Formata a data de forma amigável
+ * @param {string} dataISO - Data em formato ISO
+ * @returns {string} - Ex: "Hoje 14:30" ou "Ontem 10:15" ou "10/12 15:45"
+ */
+const formatarDataPedido = (dataISO) => {
+  const data = new Date(dataISO)
+  const hoje = new Date()
+  hoje.setHours(0, 0, 0, 0)
+  
+  const dataPedido = new Date(dataISO)
+  dataPedido.setHours(0, 0, 0, 0)
+  
+  const diffDias = Math.floor((hoje - dataPedido) / (1000 * 60 * 60 * 24))
+  
+  const hora = formatarHora(dataISO)
+  
+  if (diffDias === 0) return `Hoje ${hora}`
+  if (diffDias === 1) return `Ontem ${hora}`
+  
+  const dia = String(data.getDate()).padStart(2, '0')
+  const mes = String(data.getMonth() + 1).padStart(2, '0')
+  return `${dia}/${mes} ${hora}`
+}
+
+export default function CardPedido({ pedido, isAntigo = false }) {
   const { marcarPronto, cancelarPedido } = useApp()
   const [showPedido, setShowPedido] = useState(false)
   const [showPagamento, setShowPagamento] = useState(false)
@@ -28,13 +76,31 @@ export default function CardPedido({ pedido }) {
 
   const isAtivo = pedido.status === 'preparando' || pedido.status === 'pronto'
   const accent = accentMap[pedido.status] ?? 'border-l-brand-border-2'
+  
+  // Pedidos de hoje: cor baseada no status | Pedidos antigos: cinza neutro
+  const bgCard = isAntigo 
+    ? backgroundAntigoMap 
+    : (backgroundHojeMap[pedido.status] ?? 'bg-brand-surface')
+  
+  const badgeAntigo = badgeAntigoMap[pedido.status] ?? 'bg-gray-100 dark:bg-gray-900/40 text-gray-700 dark:text-gray-400 border border-gray-200 dark:border-gray-800/50'
+  const ringAntigo = isAntigo ? (ringAntigoMap[pedido.status] ?? 'ring-2 ring-gray-400/30') : ''
 
   return (
     <>
-      <div className={`bg-brand-surface rounded-2xl border border-brand-border border-l-4 ${accent} shadow-card flex flex-col transition-all duration-200`}>
+      <div className={`${bgCard} rounded-2xl border border-brand-border border-l-4 ${accent} shadow-card flex flex-col transition-all duration-200 ${ringAntigo}`}>
+
+        {/* Badge "Pedido Antigo" */}
+        {isAntigo && (
+          <div className="px-4 pt-3">
+            <div className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[10px] font-semibold ${badgeAntigo}`}>
+              <MdAccessTime size={11} />
+              Pedido Anterior
+            </div>
+          </div>
+        )}
 
         {/* Cabeçalho */}
-        <div className="flex items-center justify-between px-4 pt-4 pb-3">
+        <div className={`flex items-center justify-between px-4 ${isAntigo ? 'pt-2' : 'pt-4'} pb-3`}>
           <div className="flex items-center gap-3 min-w-0">
             <div className="min-w-0">
               <div className="flex items-center gap-2">
@@ -45,7 +111,7 @@ export default function CardPedido({ pedido }) {
               </div>
               <p className="text-[11px] text-brand-text-3 flex items-center gap-1 mt-0.5">
                 <MdAccessTime size={11} />
-                {formatarHora(pedido.criadoEm)}
+                {isAntigo ? formatarDataPedido(pedido.criadoEm) : formatarHora(pedido.criadoEm)}
               </p>
             </div>
           </div>
@@ -113,23 +179,44 @@ export default function CardPedido({ pedido }) {
         {/* Ações */}
         <div className="px-4 pb-4">
           {pedido.status === 'preparando' && (
-            <button onClick={() => marcarPronto(pedido.id)} className="btn-primary w-full py-2.5">
-              <MdKitchen size={15} /> Marcar Pronto
+            <button 
+              onClick={() => marcarPronto(pedido.id)} 
+              className="btn-primary w-full py-2.5"
+              title="Marcar pedido como pronto"
+            >
+              <MdDoneAll size={16} /> 
+              Marcar Pronto
             </button>
           )}
+          
           {pedido.status === 'pronto' && (
             <div className="flex gap-2">
-              <button onClick={() => setShowPagamento(true)} className="btn-success flex-1 py-2.5 font-bold tracking-wide">
-                <MdPayment size={16} /> Finalizar
+              <button 
+                onClick={() => setShowPagamento(true)} 
+                className="btn-success flex-1 py-2.5 font-bold tracking-wide"
+                title="Finalizar e receber pagamento"
+              >
+                <MdPayment size={16} /> 
+                Finalizar
               </button>
-              <button onClick={() => setShowPedido(true)} className="btn-secondary px-3 py-2.5">
+              <button 
+                onClick={() => setShowPedido(true)} 
+                className="btn-secondary px-3 py-2.5"
+                title="Ver detalhes do pedido"
+              >
                 <MdVisibility size={15} />
               </button>
             </div>
           )}
+          
           {!isAtivo && (
-            <button onClick={() => setShowPedido(true)} className="btn-secondary w-full py-2.5">
-              <MdVisibility size={15} /> Ver Pedido
+            <button 
+              onClick={() => setShowPedido(false)} 
+              className="btn-secondary w-full py-2.5"
+              title="Ver detalhes do pedido"
+            >
+              <MdVisibility size={15} /> 
+              Ver Pedido
             </button>
           )}
         </div>
