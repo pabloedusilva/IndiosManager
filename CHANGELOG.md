@@ -5,6 +5,16 @@ Todas as mudanças notáveis deste projeto são documentadas aqui.
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.0/)
 e este projeto segue [Semantic Versioning](https://semver.org/lang/pt-BR/).
 
+## [2.13.5](https://github.com/pabloedusilva/IndiosManager/compare/v2.13.4...v2.13.5) (2026-12-12)
+
+### Correções de Bugs
+
+* **fiscal:** corrige validação de UUID e downloads de documentos fiscais ([93bc13c](https://github.com/pabloedusilva/IndiosManager/commit/93bc13c3e7a4f817e28e82a6a1c385ef80119396))
+
+### Manutenção
+
+* sincronizar versões dos package.json para v2.13.3 [skip ci] ([315f02b](https://github.com/pabloedusilva/IndiosManager/commit/315f02bc64add32f6e2fb2684daeb409525e5478))
+
 ## [2.13.4](https://github.com/pabloedusilva/IndiosManager/compare/v2.13.3...v2.13.4) (2026-12-12)
 
 ### Correções de Bugs

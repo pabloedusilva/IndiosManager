@@ -1,6 +1,6 @@
 {
   "name": "indios-churrasco-gourmet-monorepo",
-  "version": "2.13.4",
+  "version": "2.13.5",
   "description": "Monorepo — Índios Churrasco Gourmet (Dashboard SaaS)",
   "private": true,
   "workspaces": [
