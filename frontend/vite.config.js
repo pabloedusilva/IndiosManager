@@ -111,20 +111,27 @@ export default defineConfig({
         ],
       },
       workbox: {
+        // Remove caches de precache de versões antigas do app
+        cleanupOutdatedCaches: true,
         // Estratégias de cache
         runtimeCaching: [
           {
-            // API — network first: sempre tenta buscar dados frescos, cai no cache se offline
-            urlPattern: /^https?:\/\/.*\/api\/.*/i,
+            // API pública (cardápio) — network first: sempre tenta
+            // buscar dados frescos, cai no cache se offline.
+            // Somente /api/cardapio, na origem da API de produção
+            // (ou localhost em dev): nenhuma resposta autenticada
+            // (auth, pedidos, notas, relatórios/downloads) é
+            // persistida no cache do navegador.
+            urlPattern: /^(?:https:\/\/api\.indios\.onrender\.com|http:\/\/localhost:3333)\/api\/cardapio(?:\?.*)?$/i,
             handler: 'NetworkFirst',
             options: {
-              cacheName: 'api-cache',
+              cacheName: 'api-public-cache',
               networkTimeoutSeconds: 10,
               expiration: {
-                maxEntries: 64,
+                maxEntries: 8,
                 maxAgeSeconds: 60 * 60 * 24, // 24 horas
               },
-              cacheableResponse: { statuses: [0, 200] },
+              cacheableResponse: { statuses: [200] },
             },
           },
           {
@@ -144,7 +151,7 @@ export default defineConfig({
                 maxEntries: 30,
                 maxAgeSeconds: 60 * 60 * 24 * 365, // 1 ano
               },
-              cacheableResponse: { statuses: [0, 200] },
+              cacheableResponse: { statuses: [200] },
             },
           },
           {
@@ -157,7 +164,7 @@ export default defineConfig({
                 maxEntries: 60,
                 maxAgeSeconds: 60 * 60 * 24 * 30, // 30 dias
               },
-              cacheableResponse: { statuses: [0, 200] },
+              cacheableResponse: { statuses: [200] },
             },
           },
         ],

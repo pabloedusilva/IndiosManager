@@ -5,10 +5,21 @@ import { useApp } from '../../contexts/AppContext'
 import { formatarMoeda, calcularTotalItens } from '../../utils/formatters'
 import CupomTermico from './CupomTermico'
 import ComandaCozinha from './ComandaCozinha'
+import { toast } from '../../utils/toastWithSound'
 import {
   MdAdd, MdRemove, MdSearch, MdDelete, MdPerson,
   MdRestaurantMenu, MdShoppingCart, MdCheck, MdRestaurant, MdReceipt,
 } from 'react-icons/md'
+
+// Escapa texto antes de interpolar no HTML da janela de impressão
+function escaparHtml(texto) {
+  return String(texto ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;')
+}
 
 // ── Constante do anel SVG ─────────────────────────────────────
 const RING_CIRCUMFERENCE = 2 * Math.PI * 44  // ≈ 276.46
@@ -147,8 +158,13 @@ export default function ModalNovoPedido({ isOpen, onClose }) {
 
   const imprimirJanela = (conteudo, titulo) => {
     const janela = window.open('', '_blank', 'width=400,height=600')
+    // Bloqueador de pop-ups pode impedir a abertura da janela
+    if (!janela) {
+      toast.error('Não foi possível abrir a janela de impressão. Verifique o bloqueador de pop-ups.')
+      return
+    }
     janela.document.write(
-      `<!DOCTYPE html><html><head><title>${titulo}</title><meta charset="utf-8"/>` +
+      `<!DOCTYPE html><html><head><title>${escaparHtml(titulo)}</title><meta charset="utf-8"/>` +
       `<style>* { margin:0; padding:0; box-sizing:border-box; } body { background:#fff; } @page { margin:0; size:80mm auto; }</style>` +
       `</head><body>${conteudo}</body></html>`
     )

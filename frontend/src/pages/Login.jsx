@@ -11,7 +11,6 @@ import { useNavigate } from 'react-router-dom'
 import { MdVisibility, MdVisibilityOff, MdPerson, MdLock } from 'react-icons/md'
 import { useLoginForm } from '../hooks/useLoginForm'
 import { useAuth } from '../contexts/AuthContext'
-import packageJson from '../../package.json'
 
 export default function Login() {
   const { autenticado, carregando, loginFn } = useAuth()
@@ -187,12 +186,12 @@ export default function Login() {
 
       {/* ── Rodapé ───────────────────────────────────────── */}
       <div className="relative z-10 grid grid-cols-3 items-center px-6 pb-2">
-        {/* Nome e Versão (esquerda) */}
+        {/* Nome do sistema (esquerda) — sem versão em tela pública */}
         <span 
           className="text-[10px] font-mono leading-none"
           style={{ color: isDark ? 'rgba(255, 255, 255, 0.25)' : 'rgba(0, 0, 0, 0.25)' }}
         >
-          Índio's Manager v{packageJson.version}
+          Índio's Manager
         </span>
 
         {/* Créditos (centro absoluto) */}

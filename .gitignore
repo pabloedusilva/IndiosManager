@@ -19,21 +19,20 @@ lerna-debug.log*
 # =========================
 # Variáveis de ambiente (SENSÍVEL)
 # =========================
+# Ignora qualquer arquivo .env (e variantes .env.*) em QUALQUER pasta,
+# incluindo configuração fiscal (.env.fiscal) e arquivos locais.
 .env
-.env.local
-.env.*.local
-.env.development.local
-.env.test.local
-.env.production.local
+.env.*
 
-# Configuração fiscal (EXTREMAMENTE SENSÍVEL - NUNCA COMMITAR!)
-.env.fiscal
-
-# Manter apenas os arquivos de exemplo
-!.env.example
-!.env.fiscal.example
-!.env.development
-!.env.production
+# Exceções explícitas — únicos arquivos .env* permitidos no Git:
+#   · backend/.env.example        → modelo sem credenciais reais
+#   · frontend/.env.development   → apenas variáveis públicas (VITE_*)
+#   · frontend/.env.production    → apenas variáveis públicas (VITE_*)
+# Nenhum outro .env* deve ser versionado. Arquivos já rastreados
+# continuam rastreados; para remover um do Git use: git rm --cached <arquivo>
+!backend/.env.example
+!frontend/.env.development
+!frontend/.env.production
 
 # =========================
 # Build / arquivos gerados

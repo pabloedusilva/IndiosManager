@@ -9,6 +9,7 @@
 // =============================================================
 
 const db = require('../config/database')
+const { escaparLike, textoBusca } = require('../middlewares/validators')
 
 // Converte Date do pg para ISO string
 function toISO(val) {
@@ -45,17 +46,20 @@ const ProdutoModel = {
     const params = []
     const conds  = ['p.deletado_em IS NULL']
 
-    if (filtros.categoria) {
-      params.push(filtros.categoria)
+    const categoria = textoBusca(filtros.categoria, 80)
+    if (categoria) {
+      params.push(categoria)
       conds.push(`c.nome = $${params.length}`)
     }
-    if (filtros.disponivel !== undefined) {
+    if (filtros.disponivel === 'true' || filtros.disponivel === true ||
+        filtros.disponivel === 'false' || filtros.disponivel === false) {
       params.push(filtros.disponivel === 'true' || filtros.disponivel === true)
       conds.push(`p.disponivel = $${params.length}`)
     }
-    if (filtros.busca) {
-      params.push(`%${filtros.busca}%`)
-      conds.push(`p.nome ILIKE $${params.length}`)
+    const busca = textoBusca(filtros.busca)
+    if (busca) {
+      params.push(`%${escaparLike(busca)}%`)
+      conds.push(`p.nome ILIKE $${params.length} ESCAPE '\\'`)
     }
 
     const where = conds.length ? `WHERE ${conds.join(' AND ')}` : ''

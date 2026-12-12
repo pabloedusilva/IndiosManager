@@ -9,10 +9,14 @@
 
 const router = require('express').Router()
 const ctrl   = require('../controllers/updateNotesController')
+const { requireAuth } = require('../middlewares/authMiddleware')
+const { validarUpdateNote } = require('../middlewares/validators')
+const { rateLimitConfig } = require('../middlewares/rateLimiters')
 
 router.get('/latest',          ctrl.getLatest)
 router.get('/version/:versao', ctrl.getByVersion)
 router.get('/',                ctrl.listar)
-router.post('/',               ctrl.upsert)
+// Criar/atualizar nota exige autenticação; leitura é pública
+router.post('/',               requireAuth, rateLimitConfig, validarUpdateNote, ctrl.upsert)
 
 module.exports = router

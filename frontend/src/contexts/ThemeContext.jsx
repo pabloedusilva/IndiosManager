@@ -14,7 +14,10 @@ function getThemeCookie() {
 
 function setThemeCookie(value) {
   const expires = new Date(Date.now() + 365 * 864e5).toUTCString()
-  document.cookie = `theme=${encodeURIComponent(value)}; expires=${expires}; path=/; SameSite=Strict`
+  // Secure apenas em HTTPS: em dev (http://localhost) o cookie
+  // precisa continuar funcionando sem a flag.
+  const secure = window.location.protocol === 'https:' ? '; Secure' : ''
+  document.cookie = `theme=${encodeURIComponent(value)}; expires=${expires}; path=/; SameSite=Strict${secure}`
 }
 
 // ── Provider ─────────────────────────────────────────────────

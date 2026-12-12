@@ -1,3 +1,3 @@
 // setup.js — Arquivo de configuração inicial para os testes do frontend
-// Atualmente não há configuração global necessária, mas este arquivo
-// existe para satisfazer o vitest e evitar falhas em pipelines CI.
+// Carrega os matchers do jest-dom (toBeInTheDocument, etc.) para o vitest.
+import '@testing-library/jest-dom/vitest'
