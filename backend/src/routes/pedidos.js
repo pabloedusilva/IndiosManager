@@ -14,16 +14,20 @@
 
 const router            = require('express').Router()
 const pedidosController = require('../controllers/pedidosController')
-const { validarPedido, validarAdicionarItens, validarPagamento } = require('../middlewares/validators')
+const { validarPedido, validarAdicionarItens, validarPagamento, validarIdParam } = require('../middlewares/validators')
+const { requireAuth } = require('../middlewares/authMiddleware')
+
+// Todas as rotas de pedidos exigem autenticação
+router.use(requireAuth)
 
 router.get('/',                                         pedidosController.listar)
 router.get('/ativos',                                   pedidosController.listarAtivos)
-router.get('/:id',                                      pedidosController.buscarPorId)
+router.get('/:id',     validarIdParam(),                pedidosController.buscarPorId)
 router.post('/',            validarPedido,              pedidosController.criar)
-router.patch('/:id/adicionar-itens', validarAdicionarItens, pedidosController.adicionarItens)
-router.patch('/:id/pronto',                             pedidosController.marcarPronto)
-router.patch('/:id/finalizar', validarPagamento,        pedidosController.finalizar)
-router.patch('/:id/cancelar',                           pedidosController.cancelar)
-router.delete('/:id',                                   pedidosController.excluir)
+router.patch('/:id/adicionar-itens', validarIdParam(), validarAdicionarItens, pedidosController.adicionarItens)
+router.patch('/:id/pronto', validarIdParam(),           pedidosController.marcarPronto)
+router.patch('/:id/finalizar', validarIdParam(), validarPagamento, pedidosController.finalizar)
+router.patch('/:id/cancelar', validarIdParam(),         pedidosController.cancelar)
+router.delete('/:id',  validarIdParam(),                pedidosController.excluir)
 
 module.exports = router

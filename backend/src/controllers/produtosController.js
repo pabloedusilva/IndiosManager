@@ -16,8 +16,8 @@ const ProdutoModel = require('../models/ProdutoModel')
 // Query opcionais: categoria, disponivel (true|false), busca
 const listar = async (req, res, next) => {
   try {
-    // TODO: passar filtros de req.query para o model/query
-    const produtos = await ProdutoModel.findAll(req.query)
+    const { categoria, disponivel, busca } = req.query
+    const produtos = await ProdutoModel.findAll({ categoria, disponivel, busca })
     res.json({ success: true, data: produtos })
   } catch (err) {
     next(err)
@@ -39,7 +39,10 @@ const buscarPorId = async (req, res, next) => {
 // Body: { nome, categoria, preco, disponivel, icone }
 const criar = async (req, res, next) => {
   try {
-    const novoProduto = await ProdutoModel.create(req.body)
+    const { nome, descricao, categoriaId, preco, ncm, imagem, disponivel, ordem } = req.body
+    const novoProduto = await ProdutoModel.create(
+      { nome, descricao, categoriaId, preco, ncm, imagem, disponivel, ordem }
+    )
     res.status(201).json({ success: true, data: novoProduto })
   } catch (err) {
     next(err)
@@ -50,7 +53,11 @@ const criar = async (req, res, next) => {
 // Body: { nome, categoria, preco, disponivel, icone }
 const editar = async (req, res, next) => {
   try {
-    const atualizado = await ProdutoModel.update(req.params.id, req.body)
+    const { nome, descricao, categoriaId, preco, ncm, imagem, disponivel, ordem } = req.body
+    const atualizado = await ProdutoModel.update(
+      req.params.id,
+      { nome, descricao, categoriaId, preco, ncm, imagem, disponivel, ordem }
+    )
     if (!atualizado) return res.status(404).json({ success: false, message: 'Produto não encontrado.' })
     res.json({ success: true, data: atualizado })
   } catch (err) {

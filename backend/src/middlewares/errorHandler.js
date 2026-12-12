@@ -10,13 +10,22 @@ const errorHandler = (err, req, res, _next) => {
   const status = err.status ?? err.statusCode ?? 500
   const isProd = process.env.NODE_ENV === 'production'
 
-  console.error(`[${new Date().toISOString()}] ${req.method} ${req.path} — ${err.message}`)
+  console.error(JSON.stringify({
+    nivel: 'erro',
+    metodo: req.method,
+    caminho: (req.originalUrl || req.path).split('?')[0],
+    status,
+    mensagem: err.message,
+    timestamp: new Date().toISOString(),
+  }))
 
   res.status(status).json({
     success: false,
-    message: status === 500 && isProd
+    message: isProd && status >= 500
       ? 'Erro interno do servidor.'
-      : err.message,
+      : isProd && !err.exporMensagem
+        ? 'Requisição inválida.'
+        : err.message,
     ...(isProd ? {} : { stack: err.stack }),
   })
 }

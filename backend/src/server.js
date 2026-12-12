@@ -8,67 +8,52 @@ const express = require('express')
 const cors = require('cors')
 const cookieParser = require('cookie-parser')
 
+const {
+  montarOrigensPermitidas,
+  opcoesCors,
+  verificarOrigem,
+  cabecalhosSeguranca,
+  permissionsPolicy,
+  loggerRequisicoes,
+} = require('./middlewares/security')
+const { rateLimitGlobal } = require('./middlewares/rateLimiters')
+
 const app = express()
 const PORT = process.env.PORT || 3333
+const IS_PROD = process.env.NODE_ENV === 'production'
+
+// Não anuncia o framework e, atrás do proxy do Render em
+// produção, confia em 1 salto para o IP real (rate limit)
+app.disable('x-powered-by')
+if (IS_PROD) app.set('trust proxy', 1)
 
 // =============================================================
 //  MIDDLEWARES GLOBAIS
 // =============================================================
 
-// CORS - Configuração melhorada para mobile
-const allowedOrigins = [
-  process.env.CLIENT_URL || 'http://localhost:5173',
-  'http://localhost:5173',
-  'http://localhost:5174', // Vite preview
-]
+// Cabeçalhos de segurança (helmet) + Permissions-Policy
+app.use(cabecalhosSeguranca)
+app.use(permissionsPolicy)
 
-// Em produção, adiciona domínios do Render automaticamente
-if (process.env.NODE_ENV === 'production') {
-  allowedOrigins.push('https://indios.onrender.com')
-  if (process.env.CLIENT_URL) {
-    allowedOrigins.push(process.env.CLIENT_URL)
-  }
-}
+// CORS: origem negada apenas não recebe os cabeçalhos CORS
+// (sem erro 500). Em produção, localhost não é permitido.
+const origensPermitidas = montarOrigensPermitidas()
+app.use(cors(opcoesCors(origensPermitidas)))
 
-app.use(cors({
-  origin: function (origin, callback) {
-    // Permite requisições sem origin (mobile apps, Postman, etc)
-    if (!origin) return callback(null, true)
-    
-    // Verifica se a origin está na lista permitida
-    if (allowedOrigins.includes(origin)) {
-      callback(null, true)
-    } else {
-      console.warn('[CORS] Origin não permitida:', origin)
-      callback(new Error('Not allowed by CORS'))
-    }
-  },
-  credentials: true,
-  exposedHeaders: ['Content-Disposition', 'X-Partial-Download', 'X-Downloaded-Count', 'X-Total-Count', 'X-Partial-Success', 'X-Failed-Count']
-}))
+// Defesa CSRF: métodos que alteram dados exigem Origin
+// conhecida quando o navegador a envia (cookie SameSite=None)
+app.use(verificarOrigem(origensPermitidas))
 
-// Parsers
-app.use(express.json({ limit: '50mb' }))
-app.use(express.urlencoded({ extended: true, limit: '50mb' }))
+// Rate limit global generoso (polling + vários dispositivos)
+app.use(rateLimitGlobal)
+
+// Parsers com teto de tamanho (antes eram 50mb)
+app.use(express.json({ limit: '1mb' }))
+app.use(express.urlencoded({ extended: true, limit: '1mb', parameterLimit: 100 }))
 app.use(cookieParser())
 
-// Log de requisições (dev) - Melhorado
-if (process.env.NODE_ENV === 'development') {
-  app.use((req, res, next) => {
-    console.log(`${req.method} ${req.path}`)
-    next()
-  })
-}
-
-// Log de cookies e autenticação (para debug em mobile)
-if (process.env.DEBUG_AUTH === 'true') {
-  app.use((req, res, next) => {
-    console.log('[Auth Debug] Path:', req.path)
-    console.log('[Auth Debug] Cookies:', req.cookies)
-    console.log('[Auth Debug] Has auth_token:', !!req.cookies?.auth_token)
-    next()
-  })
-}
+// Log estruturado sem query string, cookies ou tokens
+app.use(loggerRequisicoes)
 
 // =============================================================
 //  ROTAS
@@ -121,13 +106,38 @@ app.use((req, res) => {
 // =============================================================
 
 app.use((err, req, res, next) => {
-  console.error('Erro não tratado:', err)
-  
-  res.status(err.status || 500).json({
-    erro: process.env.NODE_ENV === 'production' 
-      ? 'Erro interno do servidor' 
-      : err.message,
-    ...(process.env.NODE_ENV === 'development' && { stack: err.stack })
+  // Status válido do erro ou 500; corpo grande/JSON inválido
+  // dos parsers ganham mensagens próprias sem vazar detalhes
+  let status = err.status || err.statusCode || 500
+  if (!Number.isInteger(status) || status < 400 || status > 599) status = 500
+
+  let mensagem = 'Erro interno do servidor'
+  if (err.type === 'entity.too.large') {
+    status = 413
+    mensagem = 'Corpo da requisição muito grande.'
+  } else if (err.type === 'entity.parse.failed' || err instanceof SyntaxError) {
+    status = 400
+    mensagem = 'JSON inválido.'
+  } else if (status < 500 && err.exporMensagem) {
+    // Erro de negócio com mensagem segura para o cliente
+    mensagem = err.message
+  } else if (status < 500) {
+    mensagem = 'Requisição inválida.'
+  }
+
+  // Log sem query string nem dados do cliente
+  console.error(JSON.stringify({
+    nivel: 'erro',
+    metodo: req.method,
+    caminho: (req.originalUrl || req.path).split('?')[0],
+    status,
+    mensagem: err.message,
+    timestamp: new Date().toISOString(),
+  }))
+
+  res.status(status).json({
+    erro: IS_PROD ? mensagem : err.message,
+    ...(process.env.NODE_ENV === 'development' && { stack: err.stack }),
   })
 })
 

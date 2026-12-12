@@ -8,6 +8,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { MdClose, MdRocketLaunch, MdChevronLeft, MdChevronRight } from 'react-icons/md'
 import Portal from './Portal'
+import { resolverImagemSegura } from '../../utils/imageUrl'
 
 // Divide array em chunks (páginas)
 function chunkArray(array, size) {
@@ -95,7 +96,10 @@ export default function ModalUpdateNotes({ isOpen, onClose, nota }) {
 
           {/* ── Imagem — ocupa todo o modal ───────────── */}
           <img
-            src={nota.imagem || (isMajor ? '/update/new-update-major.png' : '/update/new-update.png')}
+            src={resolverImagemSegura(
+              nota.imagem,
+              isMajor ? '/update/new-update-major.png' : '/update/new-update.png'
+            )}
             alt="Nova atualização"
             draggable={false}
             className="w-full block"

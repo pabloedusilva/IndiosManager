@@ -27,6 +27,9 @@ const getLatest = async (req, res, next) => {
 const getByVersion = async (req, res, next) => {
   try {
     const { versao } = req.params
+    if (!/^[0-9A-Za-z.-]{1,20}$/.test(versao)) {
+      return res.status(400).json({ success: false, message: 'Versão inválida.' })
+    }
     const nota = await UpdateNoteModel.findByVersao(versao)
     
     if (!nota) {
@@ -58,7 +61,7 @@ const listar = async (req, res, next) => {
 // Body: { versao, tipo, titulo, descricao, melhorias, correcoes, imagem, ativo }
 const upsert = async (req, res, next) => {
   try {
-    const { versao, tipo, titulo, descricao, melhorias, correcoes, imagem, ativo } = req.body
+    const { versao, tipo, titulo, descricao, melhorias, correcoes, imagem, ativo } = req.body || {}
 
     if (!versao || !tipo || !titulo || !descricao) {
       return res.status(400).json({
@@ -82,7 +85,7 @@ const upsert = async (req, res, next) => {
       melhorias: melhorias ?? [],
       correcoes: correcoes ?? [],
       imagem,
-      ativo: ativo !== undefined ? ativo : 1,
+      ativo: ativo === undefined ? true : (ativo === true || ativo === 1 || ativo === 'true'),
     })
 
     res.status(201).json({ success: true, data: nota })

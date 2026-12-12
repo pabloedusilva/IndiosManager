@@ -30,17 +30,37 @@ export async function login({ usuario, senha }) {
 }
 
 /**
+ * Remove os caches de API do service worker, para nenhum dado
+ * da sessão anterior ficar persistido no navegador após o logout.
+ * Inclui o 'api-cache' de versões antigas do app.
+ */
+async function limparCachesApi() {
+  try {
+    if (!('caches' in window)) return
+    await Promise.allSettled([
+      caches.delete('api-cache'),
+      caches.delete('api-public-cache'),
+    ])
+  } catch { /* sem suporte */ }
+}
+
+/**
  * Encerra a sessão, invalidando o cookie de autenticação no servidor.
- * Limpa também o cache de status de pagamento da sessão.
+ * Limpa também o cache de status de pagamento da sessão e os
+ * caches de API do service worker, mesmo se a chamada falhar.
  */
 export async function logout() {
   try {
     sessionStorage.removeItem('pix_mes_pago')
   } catch { /* sem suporte */ }
-  await fetch(`${BASE}/logout`, {
-    method: 'POST',
-    credentials: 'include',
-  })
+  try {
+    await fetch(`${BASE}/logout`, {
+      method: 'POST',
+      credentials: 'include',
+    })
+  } finally {
+    await limparCachesApi()
+  }
 }
 
 /**
