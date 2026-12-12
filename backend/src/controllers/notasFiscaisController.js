@@ -6,6 +6,9 @@
 
 const NotaFiscalService = require('../services/NotaFiscalService')
 const NotaFiscalModel = require('../models/NotaFiscalModel')
+const { enviarErro, detalheErro } = require('../middlewares/security')
+const { mesValido, clampInteiro, parseIdPositivo } = require('../middlewares/validators')
+const { validarUrlHttpsSegura } = require('../utils/urlSegura')
 
 /**
  * Listar notas fiscais
@@ -13,18 +16,20 @@ const NotaFiscalModel = require('../models/NotaFiscalModel')
  */
 async function listar(req, res) {
   try {
-    const { status, periodo, busca, limite, pagina } = req.query
-    
+    const { status, periodo, busca } = req.query
+    // Teto público de 1000 (uso atual do frontend) com clamp
+    const limiteAtual = clampInteiro(req.query.limite ?? req.query.limit, 1000, 1, 1000)
+    const paginaAtual = clampInteiro(req.query.pagina ?? req.query.page, 1, 1, 100000)
+
     const resultado = await NotaFiscalModel.listar({
       status,
       periodo,
       busca,
-      limite: parseInt(limite) || 1000,
-      pagina: parseInt(pagina) || 1
+      limite: limiteAtual,
+      pagina: paginaAtual
     })
-    
+
     // Log de aviso se estiver próximo do limite
-    const limiteAtual = parseInt(limite) || 1000
     if (resultado.notas?.length >= limiteAtual * 0.9) {
       console.warn(`[notasFiscais] AVISO: ${resultado.notas.length} notas retornadas está próximo do limite de ${limiteAtual}. Total no banco: ${resultado.total}`)
     }
@@ -35,11 +40,7 @@ async function listar(req, res) {
     })
   } catch (error) {
     console.error('[notasFiscais] Erro ao listar:', error.message)
-    res.status(500).json({
-      success: false,
-      message: 'Erro ao listar notas fiscais',
-      error: error.message
-    })
+    enviarErro(res, 500, 'Erro ao listar notas fiscais', error)
   }
 }
 
@@ -127,11 +128,7 @@ async function buscarPorId(req, res) {
     })
   } catch (error) {
     console.error('[notasFiscais] Erro ao buscar nota:', error.message)
-    res.status(500).json({
-      success: false,
-      message: 'Erro ao buscar nota fiscal',
-      error: error.message
-    })
+    enviarErro(res, 500, 'Erro ao buscar nota fiscal', error)
   }
 }
 
@@ -179,11 +176,7 @@ async function emitir(req, res) {
     }
     
     console.error('[notasFiscais] Erro ao emitir:', error.message)
-    res.status(500).json({
-      success: false,
-      message: 'Erro ao emitir nota fiscal',
-      error: error.message
-    })
+    enviarErro(res, 500, 'Erro ao emitir nota fiscal', error)
   }
 }
 
@@ -219,11 +212,7 @@ async function consultarStatusRapido(req, res) {
       autorizadoEm: nota.autorizadoEm
     })
   } catch (error) {
-    res.status(500).json({
-      success: false,
-      message: 'Erro ao consultar status',
-      error: error.message
-    })
+    enviarErro(res, 500, 'Erro ao consultar status', error)
   }
 }
 
@@ -252,11 +241,7 @@ async function consultarStatus(req, res) {
       nota: notaAtualizada
     })
   } catch (error) {
-    res.status(500).json({
-      success: false,
-      message: 'Erro ao consultar status',
-      error: error.message
-    })
+    enviarErro(res, 500, 'Erro ao consultar status', error)
   }
 }
 
@@ -277,6 +262,13 @@ async function consultarStatusBatch(req, res) {
       })
     }
     
+    if (notasIds.some((notaId) => parseIdPositivo(notaId) === null)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Todos os IDs devem ser números inteiros positivos'
+      })
+    }
+
     if (notasIds.length > 10) {
       return res.status(400).json({
         success: false,
@@ -299,7 +291,7 @@ async function consultarStatusBatch(req, res) {
         resultados.push({
           notaId,
           success: false,
-          error: error.message
+          error: detalheErro(error) || 'Erro ao consultar status da nota'
         })
       }
     }
@@ -309,11 +301,7 @@ async function consultarStatusBatch(req, res) {
       resultados
     })
   } catch (error) {
-    res.status(500).json({
-      success: false,
-      message: 'Erro ao consultar status em lote',
-      error: error.message
-    })
+    enviarErro(res, 500, 'Erro ao consultar status em lote', error)
   }
 }
 
@@ -372,10 +360,7 @@ async function cancelar(req, res) {
       })
     }
     
-    res.status(500).json({
-      success: false,
-      message: error.message || 'Erro ao cancelar nota fiscal'
-    })
+    return enviarErro(res, 500, 'Erro ao cancelar nota fiscal', error)
   }
 }
 
@@ -426,7 +411,7 @@ async function downloadXML(req, res) {
     } else if (nota.numero && Number.isInteger(nota.numero)) {
       nomeArquivo = `NFe_${nota.numero.toString().padStart(9, '0')}.xml`
     } else if (nota.providerRef && nota.providerRef.trim()) {
-      nomeArquivo = `NFe_${nota.providerRef.trim()}.xml`
+      nomeArquivo = `NFe_${nota.providerRef.trim().replace(/[^A-Za-z0-9._-]/g, '_')}.xml`
     }
     
     res.set({
@@ -439,11 +424,7 @@ async function downloadXML(req, res) {
     res.send(xml)
   } catch (error) {
     console.error('[notasFiscais] Erro ao baixar XML:', error.message)
-    res.status(500).json({
-      success: false,
-      message: 'Erro ao baixar XML',
-      error: error.message
-    })
+    enviarErro(res, 500, 'Erro ao baixar XML', error)
   }
 }
 
@@ -464,17 +445,16 @@ async function downloadDANFE(req, res) {
     }
     
     const danfeUrl = await NotaFiscalService.downloadDANFE(id)
-    
-    // Para NFC-e, o DANFE é HTML hospedado na Focus NFe
-    // Redirecionar para a URL
+
+    // Para NFC-e, o DANFE é HTML hospedado na Focus NFe.
+    // Só redireciona para URL https pública (anti open-redirect).
+    if (!validarUrlHttpsSegura(danfeUrl)) {
+      return enviarErro(res, 502, 'URL do DANFE inválida')
+    }
     res.redirect(danfeUrl)
     
   } catch (error) {
-    res.status(500).json({
-      success: false,
-      message: 'Erro ao acessar DANFE',
-      error: error.message
-    })
+    enviarErro(res, 500, 'Erro ao acessar DANFE', error)
   }
 }
 
@@ -491,11 +471,7 @@ async function obterEstatisticas(req, res) {
       stats
     })
   } catch (error) {
-    res.status(500).json({
-      success: false,
-      message: 'Erro ao obter estatísticas',
-      error: error.message
-    })
+    enviarErro(res, 500, 'Erro ao obter estatísticas', error)
   }
 }
 
@@ -518,13 +494,19 @@ async function downloadBackupFocusNFe({ periodo, tipo, res, usuarioId }) {
   const isDebug = fiscalConfig.DEBUG === true
   
   return new Promise((resolve, reject) => {
+    // Responde JSON e encerra a promise
+    const finalizar = (status, corpo) => {
+      if (!res.headersSent) res.status(status).json(corpo)
+      resolve()
+    }
+
     // ═══════════════════════════════════════════════════════════════════════
     // 1. VALIDAÇÕES DE SEGURANÇA
     // ═══════════════════════════════════════════════════════════════════════
     
     // Validar formato do período (YYYY-MM)
-    if (!/^\d{4}-\d{2}$/.test(periodo)) {
-      return res.status(400).json({
+    if (!mesValido(periodo)) {
+      return finalizar(400, {
         success: false,
         message: 'Formato de período inválido. Use YYYY-MM (ex: 2024-01)'
       })
@@ -540,7 +522,7 @@ async function downloadBackupFocusNFe({ periodo, tipo, res, usuarioId }) {
     
     if (periodoDate > hojeSemDia) {
       if (isDebug) console.warn(`[notasFiscais] Período futuro solicitado: ${periodo}`)
-      return res.status(400).json({
+      return finalizar(400, {
         success: false,
         message: 'Não é possível baixar backup de períodos futuros'
       })
@@ -556,7 +538,7 @@ async function downloadBackupFocusNFe({ periodo, tipo, res, usuarioId }) {
         console.warn(`[notasFiscais] Download antes da liberação - Período: ${periodo}, Liberação: ${dataLiberacao.toISOString().split('T')[0]}`)
       }
       
-      return res.status(403).json({
+      return finalizar(403, {
         success: false,
         message: 'Backup estará disponível a partir do dia 2 do próximo mês',
         detalhes: {
@@ -577,17 +559,17 @@ async function downloadBackupFocusNFe({ periodo, tipo, res, usuarioId }) {
     
     if (!username || !password) {
       console.error('[notasFiscais] Credenciais Focus NFe não configuradas')
-      return res.status(500).json({
+      return finalizar(500, {
         success: false,
-        message: 'Credenciais de autenticação não configuradas. Verifique FOCUS_NFE_USERNAME e FOCUS_NFE_PASSWORD no .env'
+        message: 'Serviço fiscal não configurado.'
       })
     }
     
     if (!cnpj) {
       console.error('[notasFiscais] CNPJ da empresa não configurado')
-      return res.status(500).json({
+      return finalizar(500, {
         success: false,
-        message: 'CNPJ da empresa não configurado. Verifique EMPRESA_CNPJ no .env'
+        message: 'Serviço fiscal não configurado.'
       })
     }
     
@@ -596,13 +578,12 @@ async function downloadBackupFocusNFe({ periodo, tipo, res, usuarioId }) {
     // ═══════════════════════════════════════════════════════════════════════
     
     const https = require('https')
-    const http = require('http')
     
     const baseUrl = fiscalConfig.IS_PRODUCAO 
       ? 'https://api.focusnfe.com.br' 
       : 'https://homologacao.focusnfe.com.br'
     
-    const backupUrl = `${baseUrl}/v2/backups/${cnpj}.json`
+    const backupUrl = `${baseUrl}/v2/backups/${encodeURIComponent(String(cnpj).replace(/\D/g, ''))}.json`
     
     // Log informativo
     if (isDebug) {
@@ -610,12 +591,14 @@ async function downloadBackupFocusNFe({ periodo, tipo, res, usuarioId }) {
     }
     
     const auth = Buffer.from(`${username}:${password}`).toString('base64')
-    const protocolo = baseUrl.startsWith('https') ? https : http
-    const url = new URL(backupUrl)
+    const url = validarUrlHttpsSegura(backupUrl)
+    if (!url) {
+      return finalizar(500, { success: false, message: 'Serviço fiscal não configurado.' })
+    }
     
     const options = {
       hostname: url.hostname,
-      port: url.port || (url.protocol === 'https:' ? 443 : 80),
+      port: 443,
       path: url.pathname,
       method: 'GET',
       headers: {
@@ -625,7 +608,7 @@ async function downloadBackupFocusNFe({ periodo, tipo, res, usuarioId }) {
       timeout: 60000
     }
     
-    const proxyReq = protocolo.request(options, (proxyRes) => {
+    const proxyReq = https.request(options, (proxyRes) => {
       const statusCode = proxyRes.statusCode
       
       // ═══════════════════════════════════════════════════════════════════════
@@ -633,27 +616,21 @@ async function downloadBackupFocusNFe({ periodo, tipo, res, usuarioId }) {
       // ═══════════════════════════════════════════════════════════════════════
       
       if (statusCode === 404) {
-        return res.status(404).json({
+        return finalizar(404, {
           success: false,
           message: 'Backup não disponível para este período. O backup pode ainda não ter sido gerado ou não há notas neste período.'
         })
       }
       
       if (statusCode === 401 || statusCode === 403) {
-        let errorData = ''
-        proxyRes.on('data', (chunk) => {
-          errorData += chunk.toString()
-        })
+        proxyRes.resume() // drena sem acumular o corpo
         
         proxyRes.on('end', () => {
           console.error('[notasFiscais] Erro de autenticação Focus NFe:', statusCode)
-          if (isDebug) {
-            console.error(`[notasFiscais] Detalhes: ${errorData}`)
-          }
           
-          return res.status(401).json({
+          return finalizar(401, {
             success: false,
-            message: 'Erro de autenticação com a Focus NFe. Verifique as credenciais FOCUS_NFE_USERNAME e FOCUS_NFE_PASSWORD no .env'
+            message: 'Erro de autenticação com o serviço fiscal.'
           })
         })
         
@@ -663,14 +640,10 @@ async function downloadBackupFocusNFe({ periodo, tipo, res, usuarioId }) {
       if (statusCode !== 200) {
         console.error('[notasFiscais] Erro inesperado da API Focus NFe:', statusCode)
         
-        let errorData = ''
-        proxyRes.on('data', (chunk) => {
-          errorData += chunk.toString()
-        })
+        proxyRes.resume() // drena sem acumular o corpo
         
         proxyRes.on('end', () => {
-          if (isDebug) console.error(`[notasFiscais] Resposta API: ${errorData}`)
-          return res.status(statusCode).json({
+          return finalizar(statusCode, {
             success: false,
             message: 'Erro ao buscar backup na API Focus NFe'
           })
@@ -686,6 +659,13 @@ async function downloadBackupFocusNFe({ periodo, tipo, res, usuarioId }) {
       let jsonData = ''
       proxyRes.on('data', (chunk) => {
         jsonData += chunk.toString()
+        if (jsonData.length > 5 * 1024 * 1024) {
+          proxyRes.destroy()
+          return finalizar(502, {
+            success: false,
+            message: 'Resposta inesperada do serviço fiscal'
+          })
+        }
       })
       
       proxyRes.on('end', () => {
@@ -703,7 +683,7 @@ async function downloadBackupFocusNFe({ periodo, tipo, res, usuarioId }) {
               console.log(`[notasFiscais] Período ${periodo} não encontrado. Disponíveis: ${Array.isArray(backupList) ? backupList.map(b => b.mes).join(', ') : 'nenhum'}`)
             }
             
-            return res.status(404).json({
+            return finalizar(404, {
               success: false,
               message: `Backup não disponível para o período ${periodo}. Verifique se há notas emitidas neste período.`
             })
@@ -718,7 +698,7 @@ async function downloadBackupFocusNFe({ periodo, tipo, res, usuarioId }) {
             nomeArquivo = `DANFEs_NFCe_${periodo}.zip`
             
             if (!downloadUrl) {
-              return res.status(404).json({
+              return finalizar(404, {
                 success: false,
                 message: 'DANFEs não disponíveis para este período. Isso pode ocorrer quando apenas XMLs foram gerados.'
               })
@@ -729,7 +709,7 @@ async function downloadBackupFocusNFe({ periodo, tipo, res, usuarioId }) {
             
             if (!downloadUrl) {
               console.error('[notasFiscais] XMLs não disponíveis para o período')
-              return res.status(404).json({
+              return finalizar(404, {
                 success: false,
                 message: 'XMLs não disponíveis para este período.'
               })
@@ -744,21 +724,26 @@ async function downloadBackupFocusNFe({ periodo, tipo, res, usuarioId }) {
           // 7. DOWNLOAD E STREAMING DO ARQUIVO ZIP
           // ═══════════════════════════════════════════════════════════════════
           
-          const fileUrl = new URL(downloadUrl)
-          const fileProtocolo = downloadUrl.startsWith('https') ? https : http
-          
+          const fileUrl = validarUrlHttpsSegura(downloadUrl)
+          if (!fileUrl) {
+            return finalizar(502, {
+              success: false,
+              message: 'URL de download inválida'
+            })
+          }
+
           const fileOptions = {
             hostname: fileUrl.hostname,
-            port: fileUrl.port || (fileUrl.protocol === 'https:' ? 443 : 80),
+            port: 443,
             path: fileUrl.pathname + fileUrl.search,
             method: 'GET',
             timeout: 120000
           }
-          
-          const fileReq = fileProtocolo.request(fileOptions, (fileRes) => {
+
+          const fileReq = https.request(fileOptions, (fileRes) => {
             if (fileRes.statusCode !== 200) {
               console.error('[notasFiscais] Erro ao baixar arquivo, status:', fileRes.statusCode)
-              return res.status(fileRes.statusCode).json({
+              return finalizar(fileRes.statusCode, {
                 success: false,
                 message: 'Erro ao baixar arquivo ZIP'
               })
@@ -777,7 +762,17 @@ async function downloadBackupFocusNFe({ periodo, tipo, res, usuarioId }) {
               res.set('Content-Length', fileRes.headers['content-length'])
             }
             
-            // Streaming do arquivo para o cliente
+            // Streaming do arquivo para o cliente, com teto de
+            // 500 MB para não repassar um arquivo sem limite
+            let bytesBaixados = 0
+            fileRes.on('data', (chunk) => {
+              bytesBaixados += chunk.length
+              if (bytesBaixados > 500 * 1024 * 1024) {
+                fileRes.destroy()
+                res.destroy()
+                reject(new Error('Arquivo de backup excedeu o tamanho máximo'))
+              }
+            })
             fileRes.pipe(res)
             
             fileRes.on('end', () => {
@@ -796,7 +791,7 @@ async function downloadBackupFocusNFe({ periodo, tipo, res, usuarioId }) {
           fileReq.on('error', (err) => {
             console.error('[notasFiscais] Erro ao baixar arquivo:', err.message)
             if (!res.headersSent) {
-              return res.status(500).json({
+              return finalizar(500, {
                 success: false,
                 message: 'Erro ao baixar arquivo ZIP'
               })
@@ -808,7 +803,7 @@ async function downloadBackupFocusNFe({ periodo, tipo, res, usuarioId }) {
             console.error('[notasFiscais] Timeout ao baixar arquivo')
             fileReq.destroy()
             if (!res.headersSent) {
-              return res.status(504).json({
+              return finalizar(504, {
                 success: false,
                 message: 'Timeout ao baixar arquivo. Tente novamente.'
               })
@@ -820,7 +815,7 @@ async function downloadBackupFocusNFe({ periodo, tipo, res, usuarioId }) {
           
         } catch (parseError) {
           console.error('[notasFiscais] Erro ao processar resposta da API:', parseError.message)
-          return res.status(500).json({
+          return finalizar(500, {
             success: false,
             message: 'Erro ao processar resposta da API'
           })
@@ -832,7 +827,7 @@ async function downloadBackupFocusNFe({ periodo, tipo, res, usuarioId }) {
       console.error('[notasFiscais] Erro ao conectar com Focus NFe:', err.message)
       
       if (!res.headersSent) {
-        return res.status(500).json({
+        return finalizar(500, {
           success: false,
           message: 'Erro ao conectar com o servidor do Focus NFe. Tente novamente.'
         })
@@ -845,7 +840,7 @@ async function downloadBackupFocusNFe({ periodo, tipo, res, usuarioId }) {
       proxyReq.destroy()
       
       if (!res.headersSent) {
-        return res.status(504).json({
+        return finalizar(504, {
           success: false,
           message: 'Timeout ao buscar informações do backup. Tente novamente.'
         })
@@ -886,11 +881,7 @@ async function downloadDanfesMes(req, res) {
     console.error('[notasFiscais] Erro ao baixar DANFEs:', error.message)
     
     if (!res.headersSent) {
-      return res.status(500).json({
-        success: false,
-        message: 'Erro ao gerar arquivo de DANFEs',
-        error: error.message
-      })
+      return enviarErro(res, 500, 'Erro ao gerar arquivo de DANFEs', error)
     }
   }
 }
@@ -924,11 +915,7 @@ async function downloadXmlsMes(req, res) {
     console.error('[notasFiscais] Erro ao baixar XMLs:', error.message)
     
     if (!res.headersSent) {
-      return res.status(500).json({
-        success: false,
-        message: 'Erro ao gerar arquivo de XMLs',
-        error: error.message
-      })
+      return enviarErro(res, 500, 'Erro ao gerar arquivo de XMLs', error)
     }
   }
 }
@@ -943,7 +930,7 @@ async function obterEstatisticasPorPeriodo(req, res) {
     const { periodo } = req.params
     
     // Validar formato do período
-    if (!/^\d{4}-\d{2}$/.test(periodo)) {
+    if (!mesValido(periodo)) {
       return res.status(400).json({
         success: false,
         message: 'Formato de período inválido. Use YYYY-MM (ex: 2024-01)'
@@ -958,11 +945,7 @@ async function obterEstatisticasPorPeriodo(req, res) {
       stats
     })
   } catch (error) {
-    res.status(500).json({
-      success: false,
-      message: 'Erro ao obter estatísticas',
-      error: error.message
-    })
+    enviarErro(res, 500, 'Erro ao obter estatísticas', error)
   }
 }
 
@@ -1013,11 +996,7 @@ async function calcularImpostosNota(req, res) {
       impostos
     })
   } catch (error) {
-    res.status(500).json({
-      success: false,
-      message: 'Erro ao calcular impostos',
-      error: error.message
-    })
+    enviarErro(res, 500, 'Erro ao calcular impostos', error)
   }
 }
 
@@ -1031,7 +1010,7 @@ async function calcularImpostosPeriodo(req, res) {
     const { periodo } = req.params
     
     // Validar formato do período
-    if (!/^\d{4}-\d{2}$/.test(periodo)) {
+    if (!mesValido(periodo)) {
       return res.status(400).json({
         success: false,
         message: 'Formato de período inválido. Use YYYY-MM (ex: 2024-01)'
@@ -1100,11 +1079,7 @@ async function calcularImpostosPeriodo(req, res) {
       notas: notasComImpostos
     })
   } catch (error) {
-    res.status(500).json({
-      success: false,
-      message: 'Erro ao calcular impostos do período',
-      error: error.message
-    })
+    enviarErro(res, 500, 'Erro ao calcular impostos do período', error)
   }
 }
 

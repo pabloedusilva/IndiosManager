@@ -17,6 +17,13 @@ if (!JWT_SECRET) {
   process.exit(1)
 }
 
+// Segredo curto enfraquece a assinatura: alerta forte no boot,
+// sem derrubar o deploy. Troque por um valor aleatório de 32+
+// caracteres (isso invalida as sessões atuais, exigindo novo login).
+if (JWT_SECRET.length < 32) {
+  console.warn('[Auth] AVISO DE SEGURANÇA: JWT_SECRET tem menos de 32 caracteres. Gere um segredo aleatório mais longo o quanto antes.')
+}
+
 // ── Rate limiter para rotas de autenticação ───────────────────
 //  Máximo de 10 tentativas por IP em uma janela de 15 minutos
 const authRateLimiter = rateLimit({
@@ -36,21 +43,7 @@ const authRateLimiter = rateLimit({
 function requireAuth(req, res, next) {
   const token = req.cookies?.auth_token
 
-  // Log para debug em mobile
-  if (process.env.DEBUG_AUTH === 'true') {
-    console.log('[Auth] requireAuth chamado')
-    console.log('[Auth] Path:', req.path)
-    console.log('[Auth] Cookies recebidos:', Object.keys(req.cookies || {}))
-    console.log('[Auth] Token presente:', !!token)
-    if (token) {
-      console.log('[Auth] Token (primeiros 20 chars):', token.substring(0, 20) + '...')
-    }
-  }
-
   if (!token) {
-    if (process.env.DEBUG_AUTH === 'true') {
-      console.log('[Auth] Token ausente - retornando 401')
-    }
     return res.status(401).json({
       success: false,
       message: 'Não autenticado. Faça login para continuar.',
@@ -62,18 +55,9 @@ function requireAuth(req, res, next) {
     const payload = jwt.verify(token, JWT_SECRET, {
       algorithms: ['HS256'],
     })
-    
-    if (process.env.DEBUG_AUTH === 'true') {
-      console.log('[Auth] Token válido - usuário:', payload.usuario)
-    }
-    
     req.usuario = { id: payload.sub, usuario: payload.usuario, role: payload.role || 'user' }
     next()
   } catch (err) {
-    if (process.env.DEBUG_AUTH === 'true') {
-      console.log('[Auth] Token inválido:', err.message)
-    }
-    
     // Token expirado ou inválido — limpa o cookie corrompido
     const IS_PROD = process.env.NODE_ENV === 'production'
     res.clearCookie('auth_token', {
@@ -86,7 +70,6 @@ function requireAuth(req, res, next) {
       success: false,
       message: 'Sessão expirada ou inválida. Faça login novamente.',
       code: 'INVALID_TOKEN',
-      error: process.env.DEBUG_AUTH === 'true' ? err.message : undefined,
     })
   }
 }

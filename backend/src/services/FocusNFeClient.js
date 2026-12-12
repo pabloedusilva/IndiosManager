@@ -11,6 +11,7 @@
 
 const axios = require('axios')
 const fiscalConfig = require('../config/fiscal')
+const { validarUrlHttpsSegura, resolverUrlFiscal } = require('../utils/urlSegura')
 
 class FocusNFeClient {
   constructor() {
@@ -32,6 +33,18 @@ class FocusNFeClient {
     this.client = axios.create({
       baseURL: this.baseURL,
       timeout: this.timeout,
+      // Tetos de tamanho: respostas do Focus são JSON/XML/PDF
+      // pequenos; nada aqui deve passar de 10 MB
+      maxContentLength: 10 * 1024 * 1024,
+      maxBodyLength: 10 * 1024 * 1024,
+      maxRedirects: 5,
+      // Redirect só para https público (anti-SSRF)
+      beforeRedirect: (options) => {
+        const destino = `${options.protocol}//${options.hostname}${options.path || ''}`
+        if (!validarUrlHttpsSegura(destino)) {
+          throw new Error('Redirect do serviço fiscal bloqueado por segurança')
+        }
+      },
       auth: {
         username: this.token,
         password: '' // Senha vazia conforme documentação Focus NFe
@@ -130,11 +143,12 @@ class FocusNFeClient {
     }
     
     // Erro (4xx ou 5xx)
-    const mensagem = data.mensagem || data.message || data.erros?.[0]?.mensagem || 'Erro desconhecido'
+    const dados = data && typeof data === 'object' ? data : {}
+    const mensagem = dados.mensagem || dados.message || dados.erros?.[0]?.mensagem || 'Erro desconhecido'
     const error = new Error(mensagem)
     error.status = status
     error.data = data
-    error.code = data.codigo || data.code
+    error.code = dados.codigo || dados.code
     
     // Log detalhado de erro
     console.error('[FocusNFe] ERRO NA RESPOSTA DA API')
@@ -170,7 +184,7 @@ class FocusNFeClient {
    * IMPORTANTE: O CSC é configurado no painel Focus NFe (não enviado na requisição)
    */
   async autorizarNFCe(referencia, dados) {
-    const url = `/v2/nfce?ref=${referencia}`
+    const url = `/v2/nfce?ref=${encodeURIComponent(referencia)}`
     
     return this._callWithRetry(async () => {
       const response = await this.client.post(url, dados)
@@ -187,7 +201,7 @@ class FocusNFeClient {
    */
   async consultarNFCe(referencia) {
     return this._callWithRetry(async () => {
-      const response = await this.client.get(`/v2/nfce/${referencia}`)
+      const response = await this.client.get(`/v2/nfce/${encodeURIComponent(referencia)}`)
       return this._handleResponse(response)
     })
   }
@@ -214,12 +228,10 @@ class FocusNFeClient {
       throw new Error('Justificativa deve ter no máximo 255 caracteres')
     }
     
-    console.log(`[FocusNFe] Cancelando NFC-e: ${referencia}`)
-    
     return this._callWithRetry(async () => {
       const tempoInicio = Date.now()
       
-      const response = await this.client.delete(`/v2/nfce/${referencia}`, {
+      const response = await this.client.delete(`/v2/nfce/${encodeURIComponent(referencia)}`, {
         data: { justificativa: justificativaLimpa },
         headers: {
           'Content-Type': 'application/json',
@@ -247,7 +259,7 @@ class FocusNFeClient {
    */
   async downloadXMLNFCe(referencia) {
     return this._callWithRetry(async () => {
-      const response = await this.client.get(`/v2/nfce/${referencia}.xml`, {
+      const response = await this.client.get(`/v2/nfce/${encodeURIComponent(referencia)}.xml`, {
         responseType: 'text' // Força axios a tratar como texto/XML
       })
       return this._handleResponse(response)
@@ -261,10 +273,23 @@ class FocusNFeClient {
    * @returns {string} Conteúdo XML
    */
   async downloadXMLPorCaminho(caminhoXml) {
+    // Caminho relativo resolve contra a base oficial; URL
+    // absoluta precisa ser https pública (anti-SSRF)
+    const url = resolverUrlFiscal(caminhoXml, this.baseURL)
+    if (!url) {
+      throw new Error('Caminho do XML inválido')
+    }
+    const mesmoHost = new URL(url).hostname === new URL(this.baseURL).hostname
+
     return this._callWithRetry(async () => {
-      const response = await this.client.get(caminhoXml, {
-        responseType: 'text' // Retorna string (XML)
+      const response = await this.client.get(url, {
+        responseType: 'text', // Retorna string (XML)
+        // Não envia a credencial do Focus para outro host
+        ...(mesmoHost ? {} : { auth: undefined, headers: { Accept: 'application/xml' } }),
       })
+      if (response.status < 200 || response.status >= 300) {
+        throw new Error('Erro ao baixar XML da nota')
+      }
       // Para download de arquivo, retornar direto sem _handleResponse
       return response.data
     })
@@ -278,7 +303,7 @@ class FocusNFeClient {
    */
   async downloadDANFENFCe(referencia) {
     return this._callWithRetry(async () => {
-      const response = await this.client.get(`/v2/nfce/${referencia}.pdf`, {
+      const response = await this.client.get(`/v2/nfce/${encodeURIComponent(referencia)}.pdf`, {
         responseType: 'arraybuffer'
       })
       return this._handleResponse(response)
@@ -295,7 +320,7 @@ class FocusNFeClient {
    * IMPORTANTE: O CSC é configurado no painel Focus NFe (não enviado na requisição)
    */
   async autorizarNFe(referencia, dados) {
-    const url = `/v2/nfe?ref=${referencia}`
+    const url = `/v2/nfe?ref=${encodeURIComponent(referencia)}`
     
     return this._callWithRetry(async () => {
       const response = await this.client.post(url, dados)
@@ -311,7 +336,7 @@ class FocusNFeClient {
    */
   async consultarNFe(referencia) {
     return this._callWithRetry(async () => {
-      const response = await this.client.get(`/v2/nfe/${referencia}`)
+      const response = await this.client.get(`/v2/nfe/${encodeURIComponent(referencia)}`)
       return this._handleResponse(response)
     })
   }
@@ -328,11 +353,8 @@ class FocusNFeClient {
       throw new Error('Justificativa deve ter no mínimo 15 caracteres')
     }
     
-    console.log(`[FocusNFe] Cancelando NFe: ${referencia}`)
-    console.log(`[FocusNFe] Motivo: ${justificativa.substring(0, 50)}...`)
-    
     return this._callWithRetry(async () => {
-      const response = await this.client.delete(`/v2/nfe/${referencia}`, {
+      const response = await this.client.delete(`/v2/nfe/${encodeURIComponent(referencia)}`, {
         data: { 
           justificativa 
         },
@@ -356,7 +378,7 @@ class FocusNFeClient {
    */
   async downloadXML(referencia) {
     return this._callWithRetry(async () => {
-      const response = await this.client.get(`/v2/nfe/${referencia}.xml`)
+      const response = await this.client.get(`/v2/nfe/${encodeURIComponent(referencia)}.xml`)
       return this._handleResponse(response)
     })
   }
@@ -369,7 +391,7 @@ class FocusNFeClient {
    */
   async downloadDANFE(referencia) {
     return this._callWithRetry(async () => {
-      const response = await this.client.get(`/v2/nfe/${referencia}.pdf`, {
+      const response = await this.client.get(`/v2/nfe/${encodeURIComponent(referencia)}.pdf`, {
         responseType: 'arraybuffer'
       })
       return this._handleResponse(response)
@@ -430,7 +452,7 @@ class FocusNFeClient {
     }
     
     return this._callWithRetry(async () => {
-      const response = await this.client.post(`/v2/nfe/${referencia}/carta_correcao`, {
+      const response = await this.client.post(`/v2/nfe/${encodeURIComponent(referencia)}/carta_correcao`, {
         correcao
       })
       return this._handleResponse(response)

@@ -17,17 +17,22 @@ const {
   gerarRelatorio,
   downloadRelatorio,
 } = require('../controllers/estatisticasController')
+const { requireAuth } = require('../middlewares/authMiddleware')
+const { rateLimitPesado } = require('../middlewares/rateLimiters')
+
+// Estatísticas e relatórios exigem autenticação
+router.use(requireAuth)
 
 // ── Rotas de Estatísticas ─────────────────────────────────────
 router.get('/inicio',                    inicio)
 router.get('/meses',                     listarMeses)
 router.get('/mensal',                    estatisticasMensal)
-router.post('/sincronizar',              sincronizar)
+router.post('/sincronizar',              rateLimitPesado, sincronizar)
 router.get('/snapshots',                 listarSnapshots)
 
 // ── Rotas de Relatórios ───────────────────────────────────────
 router.get('/relatorios',                listarRelatorios)
-router.post('/relatorio/:mes/gerar',     gerarRelatorio)
-router.get('/relatorio/:mes/download',   downloadRelatorio)
+router.post('/relatorio/:mes/gerar',     rateLimitPesado, gerarRelatorio)
+router.get('/relatorio/:mes/download',   rateLimitPesado, downloadRelatorio)
 
 module.exports = router

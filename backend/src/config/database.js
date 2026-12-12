@@ -8,11 +8,19 @@ require('dotenv').config()
 const { Pool } = require('pg')
 
 // Configuração otimizada para conexão direta Supabase (melhor performance)
+// SSL do banco: com DATABASE_CA_CERT (PEM da CA do provedor,
+// ex.: Supabase) a verificação do certificado é ligada. Sem a
+// variável, mantém o comportamento atual para não derrubar a
+// conexão em produção.
+const caCert = process.env.DATABASE_CA_CERT
+  ? process.env.DATABASE_CA_CERT.replace(/\\n/g, '\n')
+  : null
+
 const pool = new Pool({
   connectionString: process.env.DATABASE_URL,
-  ssl: {
-    rejectUnauthorized: false
-  },
+  ssl: caCert
+    ? { ca: caCert, rejectUnauthorized: true }
+    : { rejectUnauthorized: false },
   application_name: 'indios_backend',
   max: 10, // Conexões diretas: menor pool é mais eficiente
   min: 1, // Mantém 1 conexão sempre ativa

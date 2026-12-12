@@ -126,7 +126,7 @@ export default function ModalConfiguracoes({ isOpen, onClose }) {
 
     const senhaAlterada = novaSenha.length > 0
     if (senhaAlterada) {
-      if (novaSenha.length < 6) e.novaSenha = 'Mínimo 6 caracteres.'
+      if (novaSenha.length < 10) e.novaSenha = 'Mínimo 10 caracteres.'
       if (novaSenha !== confirmaSenha) e.confirmaSenha = 'As senhas não coincidem.'
     }
 

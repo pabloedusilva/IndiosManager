@@ -6,6 +6,7 @@
 // ════════════════════════════════════════════════════════════════════════════
 
 const pool = require('../config/database')
+const { escaparLike, textoBusca, mesValido, clampInteiro } = require('../middlewares/validators')
 
 class NotaFiscalModel {
   
@@ -83,7 +84,7 @@ class NotaFiscalModel {
       console.log(`[NotaFiscalModel.criar] Nota criada - ID: ${result.rows[0].id} | Status: ${dados.status}`)
       return result.rows[0].id
     } catch (error) {
-      console.error('[NotaFiscalModel] Erro ao criar:', error)
+      console.error('[NotaFiscalModel] Erro ao criar:', error.message)
       throw error
     }
   }
@@ -106,7 +107,7 @@ class NotaFiscalModel {
       const result = await pool.query(query, [id])
       return this._transformarNota(result.rows[0])
     } catch (error) {
-      console.error('[NotaFiscalModel] Erro ao buscar por ID:', error)
+      console.error('[NotaFiscalModel] Erro ao buscar por ID:', error.message)
       throw error
     }
   }
@@ -127,7 +128,7 @@ class NotaFiscalModel {
       const result = await pool.query(query, [pedidoId])
       return this._transformarNota(result.rows[0])
     } catch (error) {
-      console.error('[NotaFiscalModel] Erro ao buscar por pedido:', error)
+      console.error('[NotaFiscalModel] Erro ao buscar por pedido:', error.message)
       throw error
     }
   }
@@ -146,7 +147,7 @@ class NotaFiscalModel {
       const result = await pool.query(query, [chaveAcesso])
       return result.rows[0] || null
     } catch (error) {
-      console.error('[NotaFiscalModel] Erro ao buscar por chave:', error)
+      console.error('[NotaFiscalModel] Erro ao buscar por chave:', error.message)
       throw error
     }
   }
@@ -161,13 +162,16 @@ class NotaFiscalModel {
    * enquanto estão sendo processadas pela SEFAZ.
    */
   async listar(filtros = {}) {
-    const {
-      status,
-      periodo,
-      busca,
-      limite = 1000, // AUMENTADO: Padrão 1000 para evitar paginação em telas de listagem completa
-      pagina = 1
-    } = filtros
+    // Filtros saneados: status/período em enum, busca escapada e
+    // paginação com teto (uso interno de impostos pede até 10000;
+    // a rota pública limita a 1000 no controller)
+    const statusValidos = ['emitindo', 'autorizada', 'cancelada', 'erro']
+    const status = statusValidos.includes(filtros.status) ? filtros.status : undefined
+    const periodo = (mesValido(filtros.periodo) ||
+      ['7d', '30d', '90d'].includes(filtros.periodo)) ? filtros.periodo : undefined
+    const busca = textoBusca(filtros.busca)
+    const limite = clampInteiro(filtros.limite, 1000, 1, 10000)
+    const pagina = clampInteiro(filtros.pagina, 1, 1, 100000)
     
     let query = `
       SELECT 
@@ -182,15 +186,15 @@ class NotaFiscalModel {
     let paramCount = 1
     
     // Filtro por status
-    if (status && status !== 'todos') {
+    if (status) {
       query += ` AND nf.status = $${paramCount++}`
       values.push(status)
     }
     
     // Filtro por período (OPCIONAL - se não fornecido, retorna todas)
-    if (periodo && periodo !== 'todos') {
+    if (periodo) {
       // Suporte para formato YYYY-MM (ex: 2024-01)
-      if (/^\d{4}-\d{2}$/.test(periodo)) {
+      if (mesValido(periodo)) {
         const [ano, mes] = periodo.split('-')
         const dataInicio = new Date(parseInt(ano), parseInt(mes) - 1, 1)
         const dataFim = new Date(parseInt(ano), parseInt(mes), 0, 23, 59, 59) // Último dia do mês
@@ -213,11 +217,11 @@ class NotaFiscalModel {
     // Busca por número, cliente, chave
     if (busca) {
       query += ` AND (
-        CAST(nf.numero AS TEXT) LIKE $${paramCount} OR
-        nf.destinatario_nome ILIKE $${paramCount} OR
-        nf.chave_acesso LIKE $${paramCount}
+        CAST(nf.numero AS TEXT) LIKE $${paramCount} ESCAPE '\\' OR
+        nf.destinatario_nome ILIKE $${paramCount} ESCAPE '\\' OR
+        nf.chave_acesso LIKE $${paramCount} ESCAPE '\\'
       )`
-      values.push(`%${busca}%`)
+      values.push(`%${escaparLike(busca)}%`)
       paramCount++
     }
     
@@ -249,7 +253,7 @@ class NotaFiscalModel {
         limite
       }
     } catch (error) {
-      console.error('[NotaFiscalModel] Erro ao listar:', error)
+      console.error('[NotaFiscalModel] Erro ao listar:', error.message)
       throw error
     }
   }
@@ -327,7 +331,7 @@ class NotaFiscalModel {
       await pool.query(query, values)
       return true
     } catch (error) {
-      console.error('[NotaFiscalModel] Erro ao atualizar:', error)
+      console.error('[NotaFiscalModel] Erro ao atualizar:', error.message)
       throw error
     }
   }
@@ -351,7 +355,7 @@ class NotaFiscalModel {
       const result = await pool.query(query)
       return result.rows[0]
     } catch (error) {
-      console.error('[NotaFiscalModel] Erro ao obter estatísticas:', error)
+      console.error('[NotaFiscalModel] Erro ao obter estatísticas:', error.message)
       throw error
     }
   }
@@ -361,7 +365,7 @@ class NotaFiscalModel {
    * @param {string} periodo - Período no formato YYYY-MM (ex: 2024-01)
    */
   async obterEstatisticasPorPeriodo(periodo) {
-    if (!periodo || !/^\d{4}-\d{2}$/.test(periodo)) {
+    if (!mesValido(periodo)) {
       throw new Error('Período inválido. Use formato YYYY-MM (ex: 2024-01)')
     }
     
@@ -395,7 +399,7 @@ class NotaFiscalModel {
         erro: parseInt(stats.notas_erro) || 0
       }
     } catch (error) {
-      console.error('[NotaFiscalModel] Erro ao obter estatísticas por período:', error)
+      console.error('[NotaFiscalModel] Erro ao obter estatísticas por período:', error.message)
       throw error
     }
   }
