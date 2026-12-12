@@ -1,0 +1,104 @@
+# =============================================================
+# dependabot.yml — Atualização automática de dependências
+#
+# Responsabilidades:
+#   · Abrir PRs semanais com atualizações de dependências npm
+#     (raiz, frontend e backend) e das GitHub Actions
+#   · Agrupar atualizações minor/patch em um único PR por pasta,
+#     para reduzir ruído; atualizações major vêm em PRs separados
+#   · Usar prefixos de commit compatíveis com o commitlint
+#     (chore(config) para npm e ci para GitHub Actions)
+#
+# Observações:
+#   · Os PRs são abertos contra a branch padrão (main) e passam
+#     pelo CI normalmente; revise e faça merge manualmente
+#   · Em PRs do Dependabot o token do CI é somente leitura, por
+#     isso os jobs de sincronização não fazem push nesses PRs
+# =============================================================
+
+version: 2
+
+updates:
+  # ----------------------------------------------------------
+  # GitHub Actions (.github/workflows)
+  # ----------------------------------------------------------
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "06:00"
+      timezone: "America/Sao_Paulo"
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: "ci"
+    groups:
+      github-actions:
+        patterns:
+          - "*"
+        update-types:
+          - "minor"
+          - "patch"
+
+  # ----------------------------------------------------------
+  # npm — raiz do monorepo (tooling: commitlint, husky, release)
+  # ----------------------------------------------------------
+  - package-ecosystem: "npm"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "06:00"
+      timezone: "America/Sao_Paulo"
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: "chore(config)"
+    groups:
+      minor-e-patch:
+        patterns:
+          - "*"
+        update-types:
+          - "minor"
+          - "patch"
+
+  # ----------------------------------------------------------
+  # npm — frontend
+  # ----------------------------------------------------------
+  - package-ecosystem: "npm"
+    directory: "/frontend"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "06:00"
+      timezone: "America/Sao_Paulo"
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: "chore(config)"
+    groups:
+      minor-e-patch:
+        patterns:
+          - "*"
+        update-types:
+          - "minor"
+          - "patch"
+
+  # ----------------------------------------------------------
+  # npm — backend
+  # ----------------------------------------------------------
+  - package-ecosystem: "npm"
+    directory: "/backend"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "06:00"
+      timezone: "America/Sao_Paulo"
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: "chore(config)"
+    groups:
+      minor-e-patch:
+        patterns:
+          - "*"
+        update-types:
+          - "minor"
+          - "patch"
