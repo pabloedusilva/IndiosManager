@@ -52,9 +52,12 @@ async function buscarPorId(req, res) {
     const { id } = req.params
     
     console.log(`[buscarPorId] Buscando nota fiscal ID: ${id}`)
+    console.log(`[buscarPorId] Tipo de ID: ${typeof id}`)
+    console.log(`[buscarPorId] ID length: ${id?.length}`)
     
     // Validar ID
-    if (!id || id === 'undefined' || id === 'null') {
+    if (!id || id === 'undefined' || id === 'null' || id.trim() === '') {
+      console.log(`[buscarPorId] ID inválido detectado: "${id}"`)
       return res.status(400).json({
         success: false,
         message: 'ID inválido'
@@ -236,8 +239,12 @@ async function consultarStatus(req, res) {
     const { id } = req.params
     const usuarioId = req.usuario.id
     
+    console.log(`[consultarStatus] ID recebido: "${id}"`)
+    console.log(`[consultarStatus] Tipo: ${typeof id}, Length: ${id?.length}`)
+    
     // Validar ID
-    if (!id || id === 'undefined' || id === 'null') {
+    if (!id || id === 'undefined' || id === 'null' || id.trim() === '') {
+      console.log(`[consultarStatus] ID inválido detectado: "${id}"`)
       return res.status(400).json({
         success: false,
         message: 'ID inválido'
@@ -387,8 +394,12 @@ async function downloadXML(req, res) {
   try {
     const { id } = req.params
     
+    console.log(`[downloadXML] ID recebido: "${id}"`)
+    console.log(`[downloadXML] Tipo: ${typeof id}, Length: ${id?.length}`)
+    
     // Validar ID
-    if (!id || id === 'undefined' || id === 'null') {
+    if (!id || id === 'undefined' || id === 'null' || id.trim() === '') {
+      console.log(`[downloadXML] ID inválido detectado: "${id}"`)
       return res.status(400).json({
         success: false,
         message: 'ID inválido'
@@ -455,8 +466,12 @@ async function downloadDANFE(req, res) {
   try {
     const { id } = req.params
     
+    console.log(`[downloadDANFE] ID recebido: "${id}"`)
+    console.log(`[downloadDANFE] Tipo: ${typeof id}, Length: ${id?.length}`)
+    
     // Validar ID
-    if (!id || id === 'undefined' || id === 'null') {
+    if (!id || id === 'undefined' || id === 'null' || id.trim() === '') {
+      console.log(`[downloadDANFE] ID inválido detectado: "${id}"`)
       return res.status(400).json({
         success: false,
         message: 'ID inválido'
