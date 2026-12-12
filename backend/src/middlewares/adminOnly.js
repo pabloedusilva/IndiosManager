@@ -28,7 +28,7 @@ const adminOnly = async (req, res, next) => {
   try {
     // Verifica se o usuário está autenticado
     if (!req.usuario) {
-      console.warn(`[SECURITY] Tentativa de acesso sem autenticação - IP: ${req.ip}, Rota: ${req.originalUrl}`)
+      console.warn(`[SECURITY] Tentativa de acesso sem autenticação - IP: ${req.ip}, Rota: ${req.path}`)
       return res.status(401).json({
         success: false,
         message: 'Autenticação requerida'
@@ -40,10 +40,9 @@ const adminOnly = async (req, res, next) => {
       // Log detalhado de segurança
       console.warn(`[SECURITY] Tentativa de acesso não autorizado:`, {
         usuario_id: req.usuario.id,
-        usuario_nome: req.usuario.nome,
         role: req.usuario.role,
         ip: req.ip,
-        rota: req.originalUrl,
+        rota: req.path,
         metodo: req.method,
         timestamp: new Date().toISOString()
       })
@@ -57,10 +56,10 @@ const adminOnly = async (req, res, next) => {
           entidade_id: null,
           usuario_id: req.usuario.id,
           resultado: 'erro',
-          mensagem: `Tentativa de acesso não autorizado à rota ${req.originalUrl}`,
+          mensagem: `Tentativa de acesso não autorizado à rota ${req.path}`,
           dados_novos: {
             ip: req.ip,
-            rota: req.originalUrl,
+            rota: req.path,
             metodo: req.method,
             role_usuario: req.usuario.role
           }
@@ -78,7 +77,7 @@ const adminOnly = async (req, res, next) => {
     // Usuário é admin, permite acesso
     next()
   } catch (error) {
-    console.error('[AdminOnly] Erro ao verificar permissões:', error)
+    console.error('[AdminOnly] Erro ao verificar permissões:', error.message)
     return res.status(500).json({
       success: false,
       message: 'Erro ao verificar permissões'

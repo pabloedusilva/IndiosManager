@@ -26,7 +26,15 @@ const API_URLS = {
   producao: process.env.FOCUS_NFE_API_PRODUCAO || 'https://api.focusnfe.com.br'
 }
 
-const API_BASE_URL = API_URLS[ENV]
+// Base precisa ser https pública; configuração inválida volta
+// para o endereço oficial do ambiente (nunca http/interno)
+const { validarUrlHttpsSegura } = require('../utils/urlSegura')
+const API_URL_OFICIAL = IS_PRODUCAO
+  ? 'https://api.focusnfe.com.br'
+  : 'https://homologacao.focusnfe.com.br'
+const API_BASE_URL = validarUrlHttpsSegura(API_URLS[ENV])
+  ? API_URLS[ENV].replace(/\/+$/, '')
+  : API_URL_OFICIAL
 
 // Token de autenticação
 const API_TOKEN = process.env.FOCUS_NFE_TOKEN
@@ -226,7 +234,6 @@ if (DEBUG) {
   console.log(`[Fiscal Config] Ambiente: ${ENV}`)
   console.log(`[Fiscal Config] API: ${API_BASE_URL}`)
   console.log(`[Fiscal Config] CNPJ: ${EMPRESA_CONFIG.cnpj}`)
-  console.log(`[Fiscal Config] Token: ${API_TOKEN.substring(0, 10)}***`)
   
   if (IS_PRODUCAO) {
     console.log('[Fiscal Config] MODO PRODUCAO: Notas terao validade fiscal real!')

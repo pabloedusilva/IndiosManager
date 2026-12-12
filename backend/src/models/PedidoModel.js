@@ -4,6 +4,43 @@
 // =============================================================
 
 const db = require('../config/database')
+const { escaparLike, textoBusca } = require('../middlewares/validators')
+
+// Erro de negócio com mensagem segura para exibir ao cliente
+function erroNegocio(mensagem, status = 400) {
+  const erro = new Error(mensagem)
+  erro.status = status
+  erro.exporMensagem = true
+  return erro
+}
+
+// Resolve nome e preço dos itens a partir do produto no banco.
+// O cliente informa apenas produtoId e quantidade: nome/preço
+// enviados por ele são ignorados (integridade do total).
+// Produto existente mas indisponível é aceito para não quebrar
+// o fluxo de quem já estava com o pedido aberto.
+async function resolverItens(client, itens) {
+  const resolvidos = []
+  for (const item of itens) {
+    const { rows } = await client.query(
+      `SELECT id, nome, preco FROM produtos
+        WHERE id = $1 AND deletado_em IS NULL`,
+      [item.produtoId]
+    )
+    if (!rows.length) {
+      throw erroNegocio(`Produto ${item.produtoId} não encontrado.`, 422)
+    }
+    const precoUnitario = parseFloat(rows[0].preco)
+    resolvidos.push({
+      produtoId: rows[0].id,
+      nomeProduto: rows[0].nome,
+      quantidade: item.quantidade,
+      precoUnitario,
+      subtotal: Math.round(item.quantidade * precoUnitario * 100) / 100,
+    })
+  }
+  return resolvidos
+}
 
 // Converte Date do pg para ISO string
 function toISO(val) {
@@ -82,9 +119,17 @@ const PedidoModel = {
     const params = []
     let paramIndex = 1
 
-    if (filtros.status) {
+    // Status aceitos (frontend usa 'preparando'; banco, 'em_preparo')
+    const statusBanco = {
+      preparando: 'em_preparo',
+      em_preparo: 'em_preparo',
+      pronto: 'pronto',
+      finalizado: 'finalizado',
+      cancelado: 'cancelado',
+    }[filtros.status]
+    if (statusBanco) {
       where += ` AND p.status = $${paramIndex}`
-      params.push(filtros.status)
+      params.push(statusBanco)
       paramIndex++
     }
     if (filtros.periodo === 'hoje') {
@@ -96,9 +141,10 @@ const PedidoModel = {
     } else if (filtros.periodo === '30d') {
       where += ` AND p.created_at >= NOW() - INTERVAL '30 days'`
     }
-    if (filtros.busca) {
-      where += ` AND p.nome_cliente ILIKE $${paramIndex}`
-      params.push(`%${filtros.busca}%`)
+    const busca = textoBusca(filtros.busca)
+    if (busca) {
+      where += ` AND p.nome_cliente ILIKE $${paramIndex} ESCAPE '\\'`
+      params.push(`%${escaparLike(busca)}%`)
       paramIndex++
     }
 
@@ -133,7 +179,8 @@ const PedidoModel = {
     try {
       await client.query('BEGIN')
 
-      const total = dados.itens.reduce((s, i) => s + i.quantidade * i.precoUnitario, 0)
+      const itens = await resolverItens(client, dados.itens)
+      const total = Math.round(itens.reduce((s, i) => s + i.subtotal, 0) * 100) / 100
 
       // Busca o próximo número de pedido da sequência
       const seqResult = await client.query(`SELECT nextval('pedidos_numero_seq') AS numero`)
@@ -154,12 +201,11 @@ const PedidoModel = {
       )
       const pedidoId = pedidoResult.rows[0].id
 
-      for (const item of dados.itens) {
-        const subtotal = item.quantidade * item.precoUnitario
+      for (const item of itens) {
         await client.query(
           `INSERT INTO itens_pedido (pedido_id, produto_id, nome_produto, preco_unitario, quantidade, subtotal)
            VALUES ($1, $2, $3, $4, $5, $6)`,
-          [pedidoId, item.produtoId, item.nomeProduto, item.precoUnitario, item.quantidade, subtotal]
+          [pedidoId, item.produtoId, item.nomeProduto, item.precoUnitario, item.quantidade, item.subtotal]
         )
       }
 
@@ -182,7 +228,7 @@ const PedidoModel = {
 
       // Verifica se o pedido existe e não está finalizado/cancelado
       const pedidoResult = await client.query(
-        `SELECT id, status FROM pedidos WHERE id = $1`,
+        `SELECT id, status FROM pedidos WHERE id = $1 FOR UPDATE`,
         [id]
       )
       
@@ -195,13 +241,15 @@ const PedidoModel = {
         throw new Error('Não é possível adicionar itens a um pedido finalizado ou cancelado')
       }
 
+      // Nome/preço vêm do produto no banco, não do cliente
+      const itens = await resolverItens(client, novosItens)
+
       // Adiciona os novos itens
-      for (const item of novosItens) {
-        const subtotal = item.quantidade * item.precoUnitario
+      for (const item of itens) {
         await client.query(
           `INSERT INTO itens_pedido (pedido_id, produto_id, nome_produto, preco_unitario, quantidade, subtotal)
            VALUES ($1, $2, $3, $4, $5, $6)`,
-          [id, item.produtoId, item.nomeProduto, item.precoUnitario, item.quantidade, subtotal]
+          [id, item.produtoId, item.nomeProduto, item.precoUnitario, item.quantidade, item.subtotal]
         )
       }
 
@@ -230,32 +278,58 @@ const PedidoModel = {
     }
   },
 
-  // Muda status → 'pronto' e registra pronto_em
+  // Muda status → 'pronto' e registra pronto_em.
+  // Repetir a chamada com o pedido já pronto é idempotente;
+  // pedido finalizado/cancelado retorna conflito (409).
   async marcarPronto(id) {
-    await db.execute(
-      `UPDATE pedidos SET status = 'pronto', pronto_em = NOW() WHERE id = $1`,
+    const [rows] = await db.execute(
+      `UPDATE pedidos SET status = 'pronto', pronto_em = NOW()
+        WHERE id = $1 AND status = 'em_preparo' RETURNING id`,
       [id]
     )
-    return this.findById(id)
+    const pedido = await this.findById(id)
+    if (!pedido) return null
+    if (!rows.length && pedido.status !== 'pronto') {
+      throw erroNegocio('Pedido não pode ser marcado como pronto neste status.', 409)
+    }
+    return pedido
   },
 
   // Muda status → 'finalizado', registra entregue_em + dados de pagamento
   // pagamento: { formaPagamento, valorRecebido, troco }
+  // Retorna { pedido, transicionou }: repetir a finalização não
+  // altera pagamento nem reemite nota (transicionou = false).
   async finalizar(id, pagamento) {
-    await db.execute(
+    const [rows] = await db.execute(
       `UPDATE pedidos
          SET status = 'finalizado', entregue_em = NOW(), pagamento_em = NOW(),
              forma_pagamento = $1, valor_recebido = $2, troco = $3
-       WHERE id = $4`,
+       WHERE id = $4 AND status IN ('em_preparo', 'pronto')
+       RETURNING id`,
       [pagamento.formaPagamento, pagamento.valorRecebido, pagamento.troco ?? 0, id]
     )
-    return this.findById(id)
+    const pedido = await this.findById(id)
+    if (!pedido) return { pedido: null, transicionou: false }
+    if (!rows.length && pedido.status !== 'finalizado') {
+      throw erroNegocio('Pedido cancelado não pode ser finalizado.', 409)
+    }
+    return { pedido, transicionou: rows.length > 0 }
   },
 
-  // Muda status → 'cancelado'
+  // Muda status → 'cancelado'. Repetir é idempotente; pedido
+  // finalizado retorna conflito (409) em vez de cancelar.
   async cancelar(id) {
-    await db.execute(`UPDATE pedidos SET status = 'cancelado' WHERE id = $1`, [id])
-    return this.findById(id)
+    const [rows] = await db.execute(
+      `UPDATE pedidos SET status = 'cancelado'
+        WHERE id = $1 AND status IN ('em_preparo', 'pronto') RETURNING id`,
+      [id]
+    )
+    const pedido = await this.findById(id)
+    if (!pedido) return null
+    if (!rows.length && pedido.status !== 'cancelado') {
+      throw erroNegocio('Pedido finalizado não pode ser cancelado.', 409)
+    }
+    return pedido
   },
 
   // Remove permanentemente o pedido e seus itens (cascade)

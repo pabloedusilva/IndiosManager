@@ -4,9 +4,12 @@
 // Limitadores de taxa específicos para operações fiscais.
 //
 // LIMITADORES:
+// - rateLimitGlobal          → Max 300 requisições por minuto por IP
 // - rateLimitEmissao         → Max 5 emissões por minuto por usuário
-// - rateLimitCancelamento    → Max 3 cancelamentos por minuto
+// - rateLimitCancelamento    → Max 5 cancelamentos por minuto
 // - rateLimitConsulta        → Max 20 consultas por minuto
+// - rateLimitConsultaStatus  → Max 60 consultas de status por minuto
+// - rateLimitPesado          → Max 30 operações pesadas por minuto
 // - rateLimitConfig          → Max 10 alterações de config por minuto
 //
 // JUSTIFICATIVA:
@@ -61,8 +64,7 @@ const rateLimitCancelamento = rateLimit({
     console.warn(`[RATE_LIMIT] Cancelamento bloqueado:`, {
       ip: req.ip,
       usuario_id: req.usuario?.id || 'anonymous',
-      usuario_nome: req.usuario?.nome || 'N/A',
-      rota: req.originalUrl,
+      rota: req.path,
       timestamp: new Date().toISOString()
     })
     res.status(429).json({
@@ -119,7 +121,64 @@ const rateLimitStrict = (name = 'strict') => rateLimit({
   legacyHeaders: false
 })
 
+/**
+ * Rate limiter global da API
+ * Max: 300 requisições por minuto por IP
+ * Generoso de propósito: dashboard faz polling a cada 10s e
+ * pedidos a cada 30s, com vários dispositivos no mesmo IP
+ * (NAT da loja). Health checks ficam isentos.
+ */
+const rateLimitGlobal = rateLimit({
+  windowMs: 60 * 1000, // 1 minuto
+  max: 300,
+  message: {
+    success: false,
+    message: 'Muitas requisições. Aguarde um momento e tente novamente.'
+  },
+  standardHeaders: true,
+  legacyHeaders: false,
+  skip: (req) => req.path === '/health' || req.path === '/api/health'
+})
+
+/**
+ * Rate limiter para consulta de status na SEFAZ (individual e batch)
+ * Max: 60 requisições por minuto
+ * O frontend faz polling do batch a cada 3s enquanto há nota
+ * "emitindo" (20/min por dispositivo); 60/min comporta alguns
+ * dispositivos sem travar o fluxo.
+ */
+const rateLimitConsultaStatus = rateLimit({
+  windowMs: 60 * 1000, // 1 minuto
+  max: 60,
+  message: {
+    success: false,
+    message: 'Muitas consultas de status. Aguarde um momento e tente novamente.'
+  },
+  standardHeaders: true,
+  legacyHeaders: false
+})
+
+/**
+ * Rate limiter para operações pesadas
+ * Max: 30 requisições por minuto
+ * Downloads (ZIP/PDF/XML/DANFE), cálculo de impostos,
+ * sincronização de estatísticas e geração de relatórios.
+ */
+const rateLimitPesado = rateLimit({
+  windowMs: 60 * 1000, // 1 minuto
+  max: 30,
+  message: {
+    success: false,
+    message: 'Muitas operações pesadas em sequência. Aguarde um momento e tente novamente.'
+  },
+  standardHeaders: true,
+  legacyHeaders: false
+})
+
 module.exports = {
+  rateLimitGlobal,
+  rateLimitConsultaStatus,
+  rateLimitPesado,
   rateLimitEmissao,
   rateLimitCancelamento,
   rateLimitConsulta,

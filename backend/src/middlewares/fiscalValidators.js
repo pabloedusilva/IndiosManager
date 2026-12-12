@@ -10,7 +10,7 @@
  * @returns {boolean}
  */
 function validarCNPJ(cnpj) {
-  if (!cnpj) return false
+  if (typeof cnpj !== 'string' || !cnpj) return false
   
   // Remove formatação
   cnpj = cnpj.replace(/\D/g, '')
@@ -58,7 +58,7 @@ function validarCNPJ(cnpj) {
  * @returns {boolean}
  */
 function validarCPF(cpf) {
-  if (!cpf) return false
+  if (typeof cpf !== 'string' || !cpf) return false
   
   // Remove formatação
   cpf = cpf.replace(/\D/g, '')
@@ -95,7 +95,7 @@ function validarCPF(cpf) {
  * @returns {boolean}
  */
 function validarCEP(cep) {
-  if (!cep) return false
+  if (typeof cep !== 'string' || !cep) return false
   
   // Remove formatação
   cep = cep.replace(/\D/g, '')
@@ -109,7 +109,7 @@ function validarCEP(cep) {
  * @returns {boolean}
  */
 function validarChaveAcesso(chave) {
-  if (!chave) return false
+  if (typeof chave !== 'string' || !chave) return false
   
   // Remove espaços e formatação
   chave = chave.replace(/\s/g, '')
@@ -121,24 +121,44 @@ function validarChaveAcesso(chave) {
  * Middleware: Validar dados de emissão de NFe
  */
 function validarEmissaoNFe(req, res, next) {
-  const { pedidoId, cpfDestinatario } = req.body
-  
-  // PedidoId é obrigatório
-  if (!pedidoId) {
+  const { pedidoId, cpfDestinatario, ufDestinatario, observacoes } = req.body || {}
+  const { parseIdPositivo } = require('./validators')
+
+  // PedidoId é obrigatório e deve ser inteiro positivo
+  if (parseIdPositivo(pedidoId) === null) {
     return res.status(400).json({
       success: false,
-      message: 'pedidoId é obrigatório'
+      message: 'pedidoId é obrigatório e deve ser um número inteiro positivo'
     })
   }
-  
-  // Validar CPF se fornecido
-  if (cpfDestinatario && !validarCPF(cpfDestinatario)) {
+
+  // Validar CPF se fornecido (sempre como string)
+  if (cpfDestinatario !== undefined && cpfDestinatario !== null && cpfDestinatario !== '' &&
+      !validarCPF(cpfDestinatario)) {
     return res.status(400).json({
       success: false,
       message: 'CPF do destinatário inválido'
     })
   }
-  
+
+  // UF opcional: sigla de 2 letras
+  if (ufDestinatario !== undefined && ufDestinatario !== null && ufDestinatario !== '' &&
+      (typeof ufDestinatario !== 'string' || !/^[A-Za-z]{2}$/.test(ufDestinatario))) {
+    return res.status(400).json({
+      success: false,
+      message: 'UF do destinatário inválida'
+    })
+  }
+
+  // Observações opcionais com teto de tamanho
+  if (observacoes !== undefined && observacoes !== null &&
+      (typeof observacoes !== 'string' || observacoes.length > 300)) {
+    return res.status(400).json({
+      success: false,
+      message: 'Observações devem ser um texto de até 300 caracteres'
+    })
+  }
+
   next()
 }
 
@@ -150,8 +170,8 @@ function validarConfiguracaoFiscal(req, res, next) {
     empresa_cnpj, 
     empresa_crt, 
     endereco_fiscal 
-  } = req.body
-  
+  } = req.body || {}
+
   // Validar CNPJ
   if (empresa_cnpj && !validarCNPJ(empresa_cnpj)) {
     return res.status(400).json({
@@ -189,7 +209,7 @@ function validarConfiguracaoFiscal(req, res, next) {
  * - Remove espaços extras e quebras de linha
  */
 function validarCancelamento(req, res, next) {
-  const { motivo } = req.body
+  const { motivo } = req.body || {}
   
   // Validar presença e tipo
   if (!motivo || typeof motivo !== 'string') {
@@ -228,7 +248,7 @@ function validarCancelamento(req, res, next) {
   }
   
   // Adicionar motivo limpo ao request para uso no controller
-  req.body.motivoLimpo = motivoLimpo
+  req.body = { ...req.body, motivoLimpo }
   
   next()
 }
