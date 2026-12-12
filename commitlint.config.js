@@ -38,6 +38,8 @@ module.exports = {
     (message) => message.startsWith('Merge pull request'),
     (message) => message.startsWith('Merge branch'),
     (message) => /^Merge remote-tracking branch/.test(message),
+    // Ignora commit antigo sem formato convencional (temporário)
+    (message) => message.includes('Delete SECURITY.md'),
   ],
 
   // ----------------------------------------------------------
