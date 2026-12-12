@@ -52,19 +52,6 @@ async function buscarPorId(req, res) {
   try {
     const { id } = req.params
     
-    console.log(`[buscarPorId] Buscando nota fiscal ID: ${id}`)
-    console.log(`[buscarPorId] Tipo de ID: ${typeof id}`)
-    console.log(`[buscarPorId] ID length: ${id?.length}`)
-    
-    // Validar ID - aceitar qualquer UUID válido
-    if (!id || typeof id !== 'string' || id.length === 0) {
-      console.log(`[buscarPorId] ID inválido detectado: "${id}"`)
-      return res.status(400).json({
-        success: false,
-        message: 'ID inválido'
-      })
-    }
-    
     const nota = await NotaFiscalModel.buscarPorId(id)
     
     if (!nota) {
@@ -124,6 +111,15 @@ async function buscarPorId(req, res) {
         cnpj: nota.destinatarioCnpjCpf && nota.destinatarioCnpjCpf.length === 14 ? nota.destinatarioCnpjCpf : null
       }
     }
+    
+    console.log('[buscarPorId] Nota enriquecida:', {
+      id: notaEnriquecida.id,
+      numero: notaEnriquecida.numero,
+      hasEmitente: !!notaEnriquecida.emitente,
+      emitente: notaEnriquecida.emitente,
+      hasDestinatario: !!notaEnriquecida.destinatario,
+      hasItens: !!notaEnriquecida.itens && notaEnriquecida.itens.length > 0
+    })
     
     res.json({
       success: true,
@@ -191,13 +187,6 @@ async function consultarStatusRapido(req, res) {
   try {
     const { id } = req.params
     
-    if (!id || id === 'undefined' || id === 'null') {
-      return res.status(400).json({
-        success: false,
-        message: 'ID inválido'
-      })
-    }
-    
     const nota = await NotaFiscalModel.buscarPorId(id)
     
     if (!nota) {
@@ -227,18 +216,6 @@ async function consultarStatus(req, res) {
   try {
     const { id } = req.params
     const usuarioId = req.usuario.id
-    
-    console.log(`[consultarStatus] ID recebido: "${id}"`)
-    console.log(`[consultarStatus] Tipo: ${typeof id}, Length: ${id?.length}`)
-    
-    // Validar ID - aceitar qualquer UUID válido
-    if (!id || typeof id !== 'string' || id.length === 0) {
-      console.log(`[consultarStatus] ID inválido detectado: "${id}"`)
-      return res.status(400).json({
-        success: false,
-        message: 'ID inválido'
-      })
-    }
     
     const notaAtualizada = await NotaFiscalService.consultarStatus(id, usuarioId)
     
@@ -323,14 +300,6 @@ async function cancelar(req, res) {
     const { motivoLimpo } = req.body // Motivo já sanitizado pelo validator
     const usuarioId = req.usuario.id
     
-    // Validar ID
-    if (!id || id === 'undefined' || id === 'null') {
-      return res.status(400).json({
-        success: false,
-        message: 'ID inválido'
-      })
-    }
-    
     // Capturar IP do usuário (considera proxies)
     const userIp = req.headers['x-forwarded-for'] || req.ip || req.connection.remoteAddress || 'unknown'
     
@@ -378,18 +347,6 @@ async function cancelar(req, res) {
 async function downloadXML(req, res) {
   try {
     const { id } = req.params
-    
-    console.log(`[downloadXML] ID recebido: "${id}"`)
-    console.log(`[downloadXML] Tipo: ${typeof id}, Length: ${id?.length}`)
-    
-    // Validar ID - aceitar qualquer UUID válido
-    if (!id || typeof id !== 'string' || id.length === 0) {
-      console.log(`[downloadXML] ID inválido detectado: "${id}"`)
-      return res.status(400).json({
-        success: false,
-        message: 'ID inválido'
-      })
-    }
     
     // Buscar nota antes do download para pegar a chave de acesso
     let nota = await NotaFiscalModel.buscarPorId(id)
@@ -446,18 +403,6 @@ async function downloadXML(req, res) {
 async function downloadDANFE(req, res) {
   try {
     const { id } = req.params
-    
-    console.log(`[downloadDANFE] ID recebido: "${id}"`)
-    console.log(`[downloadDANFE] Tipo: ${typeof id}, Length: ${id?.length}`)
-    
-    // Validar ID - aceitar qualquer UUID válido
-    if (!id || typeof id !== 'string' || id.length === 0) {
-      console.log(`[downloadDANFE] ID inválido detectado: "${id}"`)
-      return res.status(400).json({
-        success: false,
-        message: 'ID inválido'
-      })
-    }
     
     const danfeUrl = await NotaFiscalService.downloadDANFE(id)
 

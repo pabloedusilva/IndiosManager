@@ -28,16 +28,34 @@ function parseIdPositivo(valor) {
   return numero > 0 && numero <= 2147483647 ? numero : null
 }
 
-// Middleware: exige req.params[nome] como ID inteiro positivo
-// e normaliza o parâmetro para número.
+// Validar se um UUID é válido (formato: xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx)
+function isValidUUID(valor) {
+  if (typeof valor !== 'string') return false
+  const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+  return uuidRegex.test(valor)
+}
+
+// Middleware: exige req.params[nome] como ID (inteiro positivo OU UUID)
+// e normaliza o parâmetro para número quando for inteiro.
 function validarIdParam(nome = 'id') {
   return (req, res, next) => {
-    const id = parseIdPositivo(req.params[nome])
-    if (id === null) {
-      return res.status(400).json({ success: false, message: 'ID inválido.' })
+    const valor = req.params[nome]
+    
+    // Tentar validar como inteiro positivo primeiro
+    const id = parseIdPositivo(valor)
+    if (id !== null) {
+      req.params[nome] = id
+      return next()
     }
-    req.params[nome] = id
-    next()
+    
+    // Se não for inteiro, tentar validar como UUID
+    if (isValidUUID(valor)) {
+      // UUID válido, manter como string
+      return next()
+    }
+    
+    // Nenhum formato válido
+    return res.status(400).json({ success: false, message: 'ID inválido.' })
   }
 }
 
@@ -277,6 +295,7 @@ module.exports = {
   validarPagamento,
   validarUpdateNote,
   parseIdPositivo,
+  isValidUUID,
   validarIdParam,
   mesValido,
   clampInteiro,
