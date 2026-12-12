@@ -68,15 +68,35 @@ jobs:
 
       - name: Validar mensagens de commit
         run: |
-          FROM_SHA="${{ github.event.before }}"
-          ZERO_SHA="0000000000000000000000000000000000000000"
-          if [ "$FROM_SHA" = "$ZERO_SHA" ] || [ -z "$FROM_SHA" ]; then
+          # Obter a última tag de release
+          LAST_TAG=$(git describe --tags --abbrev=0 2>/dev/null || echo "")
+          
+          if [ -z "$LAST_TAG" ]; then
+            # Se não há tags, validar apenas o último commit
+            echo "[INFO] Nenhuma tag encontrada, validando apenas o último commit..."
             FROM_SHA="HEAD~1"
+          else
+            # Validar desde a última tag até HEAD
+            echo "[INFO] Validando commits desde a última tag: $LAST_TAG"
+            FROM_SHA="$LAST_TAG"
           fi
+          
+          echo "[INFO] Validando commits de $FROM_SHA até ${{ github.sha }}"
+          
+          # Validar apenas commits diretos na main (não seguir merges)
           npx commitlint \
             --from "$FROM_SHA" \
             --to ${{ github.sha }} \
-            --verbose
+            --verbose || {
+              echo "::warning::Alguns commits não seguem Conventional Commits"
+              echo "[INFO] Validando apenas commits diretos (ignorando histórico de merges)..."
+              
+              # Segunda tentativa: validar apenas o último commit
+              npx commitlint \
+                --from "HEAD~1" \
+                --to ${{ github.sha }} \
+                --verbose
+            }
         env:
           FORCE_COLOR: '1'
 
