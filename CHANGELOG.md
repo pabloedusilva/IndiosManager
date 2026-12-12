@@ -5,6 +5,16 @@ Todas as mudanças notáveis deste projeto são documentadas aqui.
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.0/)
 e este projeto segue [Semantic Versioning](https://semver.org/lang/pt-BR/).
 
+## [2.13.3](https://github.com/pabloedusilva/IndiosManager/compare/v2.13.2...v2.13.3) (2026-12-12)
+
+### Correções de Bugs
+
+* **notas-fiscais:** otimiza redirecionamento para DANFE do Focus NFe ([ae8fcad](https://github.com/pabloedusilva/IndiosManager/commit/ae8fcadfefb7a0313dfa7bdf35aa1e2debacdca7))
+
+### Documentação
+
+* sincronizar CHANGELOG.md com releases do GitHub [skip ci] ([f93861f](https://github.com/pabloedusilva/IndiosManager/commit/f93861fa7fad83546a929ddfde9131269a3d9d3a))
+
 ## [2.13.2](https://github.com/pabloedusilva/IndiosManager/compare/v2.13.1...v2.13.2) (2026-12-12)
 
 ### Correções de Bugs
