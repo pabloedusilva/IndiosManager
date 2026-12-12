@@ -22,20 +22,32 @@ const HASH_DUMMY = '$2b$12$cZPRjhac.x/4aTFQjm29nOozrZ/UAd.hWJJgtpmnzUBHii1LXNhAS
 /**
  * Configuração do cookie de autenticação
  * 
+ * IMPORTANTE para Safari/iOS:
+ * - sameSite: 'none' + secure: true são OBRIGATÓRIOS em produção
+ * - Safari bloqueia cookies third-party por padrão (ITP)
+ * - Domínios devem usar HTTPS válido
+ * 
  * Mobile: Em produção, usa sameSite: 'none' + secure: true para permitir
- * cookies em contexto cross-site (PWA, apps mobile, etc)
+ * cookies em contexto cross-site (PWA, apps mobile, Safari iOS)
  * 
  * Desktop: Em desenvolvimento, usa sameSite: 'lax' para testes locais
  */
 function cookieOptions() {
-  return {
+  const opts = {
     httpOnly: true,                     // Inacessível via JS no cliente
     secure:   IS_PROD,                  // HTTPS only em produção (obrigatório para sameSite: none)
-    sameSite: IS_PROD ? 'none' : 'lax', // 'none' permite cross-site (mobile/PWA)
+    sameSite: IS_PROD ? 'none' : 'lax', // 'none' permite cross-site (mobile/PWA/Safari iOS)
     path:     '/',
     maxAge:   SESSAO_SEGUNDOS * 1000,  // mesmo prazo do token (teto de 7 dias)
     // domain não é especificado para funcionar em subdomínios
   }
+
+  // Log detalhado para debug em mobile (Safari/iOS)
+  if (process.env.DEBUG_AUTH === 'true') {
+    console.log('[Auth] Cookie options:', JSON.stringify(opts, null, 2))
+  }
+
+  return opts
 }
 
 // ── POST /api/auth/login ──────────────────────────────────────
