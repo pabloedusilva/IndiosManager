@@ -175,14 +175,28 @@ export async function downloadXML(id) {
 
 /**
  * Download do DANFE (HTML para NFC-e)
+ * Busca a URL do Focus NFe e abre diretamente em nova aba
  */
 export async function downloadDANFE(id) {
   try {
+    // Primeiro, buscar a nota para pegar a URL do DANFE
+    const nota = await buscarPorId(id)
+    
+    if (!nota) {
+      throw new Error('Nota fiscal não encontrada')
+    }
+    
+    // Se a nota já tem danfeUrl, usar direto
+    if (nota.danfeUrl) {
+      window.open(nota.danfeUrl, '_blank')
+      return
+    }
+    
+    // Caso contrário, fazer requisição ao backend que retorna a URL
     const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3333'
     const url = `${API_URL}/api${BASE_PATH}/${id}/danfe`
     
-    // Para NFC-e, o backend retorna redirect para HTML hospedado
-    // Abrir em nova aba diretamente
+    // Abrir em nova aba - o backend vai fazer redirect para Focus NFe
     window.open(url, '_blank')
   } catch (error) {
     throw error

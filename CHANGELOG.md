@@ -22,29 +22,31 @@ e este projeto segue [Semantic Versioning](https://semver.org/lang/pt-BR/).
 
 ## [2.13.1](https://github.com/pabloedusilva/IndiosManager/compare/v2.13.0...v2.13.1) (2026-12-12)
 
+
 ### Correções de Bugs
 
 * **frontend:** adiciona cabeçalhos de segurança e protege o cache da PWA ([c1c045b](https://github.com/pabloedusilva/IndiosManager/commit/c1c045b3455bcaa015a07d80b62fbd38eafe4999))
 * **tests:** adiciona jsdom como devDependency na raiz para resolver erro do workspace ([ea9f14f](https://github.com/pabloedusilva/IndiosManager/commit/ea9f14fe72d72c92660b26f03f77c75d2ddafa23))
 * **backend:** protege rotas internas e endurece a segurança da API ([27a7925](https://github.com/pabloedusilva/IndiosManager/commit/27a792579fde6699d5e482096bb84a8a85fab5bb))
 
+
 ### Documentação
 
 * adiciona política de segurança e checklist operacional ([268a657](https://github.com/pabloedusilva/IndiosManager/commit/268a657322875ca02bb049da0709ea2937d05b40))
 * sincronizar CHANGELOG.md com releases do GitHub [skip ci] ([977f481](https://github.com/pabloedusilva/IndiosManager/commit/977f481a179305d50c0bd6fa014cd7a3406125f6))
+
 
 ### CI/CD
 
 * adiciona atualizações automáticas de dependências ([e8ef167](https://github.com/pabloedusilva/IndiosManager/commit/e8ef16745a08b218b7f7dcf0e51227d09605cec9))
 * corrige validação de commits no workflow de release ([03c121e](https://github.com/pabloedusilva/IndiosManager/commit/03c121e0735d3772f626541a646db47077e11639))
 
+
 ### Manutenção
 
 * **config:** protege arquivos de ambiente e sincroniza dependências ([b0d6938](https://github.com/pabloedusilva/IndiosManager/commit/b0d6938c57f52bbb936c53674d7d9f5db02f3e04))
 * sincronizar versões dos package.json para v2.12.3 [skip ci] ([d643cf1](https://github.com/pabloedusilva/IndiosManager/commit/d643cf17ab9b30bee6f55f133a6bb65e41c0d6b0))
 * sincronizar versões dos package.json para v2.13.0 [skip ci] ([fac28f0](https://github.com/pabloedusilva/IndiosManager/commit/fac28f058882c98574fd5b6c7e54e84b5f178913))
-
-Histórico completo de releases do projeto.
 
 ## v2.13.0 (11/12/2026)
 
