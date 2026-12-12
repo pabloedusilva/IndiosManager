@@ -46,6 +46,17 @@ export default function ModalVisualizarNota({ isOpen, onClose, nota, onCancelar,
   const [baixando, setBaixando] = useState({ xml: false, danfe: false })
   const [consultando, setConsultando] = useState(false)
 
+  // Debug: verificar dados da nota
+  if (isOpen && nota) {
+    console.log('[ModalVisualizarNota] Dados da nota:', {
+      id: nota.id,
+      numero: nota.numero,
+      emitente: nota.emitente,
+      destinatario: nota.destinatario,
+      itens: nota.itens
+    })
+  }
+
   if (!nota) return null
 
   const handleCopiarChave = async () => {
