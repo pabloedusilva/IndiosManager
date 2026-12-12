@@ -56,8 +56,8 @@ async function buscarPorId(req, res) {
     console.log(`[buscarPorId] Tipo de ID: ${typeof id}`)
     console.log(`[buscarPorId] ID length: ${id?.length}`)
     
-    // Validar ID
-    if (!id || id === 'undefined' || id === 'null' || id.trim() === '') {
+    // Validar ID - aceitar qualquer UUID válido
+    if (!id || typeof id !== 'string' || id.length === 0) {
       console.log(`[buscarPorId] ID inválido detectado: "${id}"`)
       return res.status(400).json({
         success: false,
@@ -231,8 +231,8 @@ async function consultarStatus(req, res) {
     console.log(`[consultarStatus] ID recebido: "${id}"`)
     console.log(`[consultarStatus] Tipo: ${typeof id}, Length: ${id?.length}`)
     
-    // Validar ID
-    if (!id || id === 'undefined' || id === 'null' || id.trim() === '') {
+    // Validar ID - aceitar qualquer UUID válido
+    if (!id || typeof id !== 'string' || id.length === 0) {
       console.log(`[consultarStatus] ID inválido detectado: "${id}"`)
       return res.status(400).json({
         success: false,
@@ -382,8 +382,8 @@ async function downloadXML(req, res) {
     console.log(`[downloadXML] ID recebido: "${id}"`)
     console.log(`[downloadXML] Tipo: ${typeof id}, Length: ${id?.length}`)
     
-    // Validar ID
-    if (!id || id === 'undefined' || id === 'null' || id.trim() === '') {
+    // Validar ID - aceitar qualquer UUID válido
+    if (!id || typeof id !== 'string' || id.length === 0) {
       console.log(`[downloadXML] ID inválido detectado: "${id}"`)
       return res.status(400).json({
         success: false,
@@ -450,8 +450,8 @@ async function downloadDANFE(req, res) {
     console.log(`[downloadDANFE] ID recebido: "${id}"`)
     console.log(`[downloadDANFE] Tipo: ${typeof id}, Length: ${id?.length}`)
     
-    // Validar ID
-    if (!id || id === 'undefined' || id === 'null' || id.trim() === '') {
+    // Validar ID - aceitar qualquer UUID válido
+    if (!id || typeof id !== 'string' || id.length === 0) {
       console.log(`[downloadDANFE] ID inválido detectado: "${id}"`)
       return res.status(400).json({
         success: false,
