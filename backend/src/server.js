@@ -15,7 +15,7 @@ const PORT = process.env.PORT || 3333
 //  MIDDLEWARES GLOBAIS
 // =============================================================
 
-// CORS - Configuração melhorada para mobile
+// CORS - Configuração melhorada para mobile (incluindo Safari/iOS)
 const allowedOrigins = [
   process.env.CLIENT_URL || 'http://localhost:5173',
   'http://localhost:5173',
@@ -25,26 +25,39 @@ const allowedOrigins = [
 // Em produção, adiciona domínios do Render automaticamente
 if (process.env.NODE_ENV === 'production') {
   allowedOrigins.push('https://indios.onrender.com')
-  if (process.env.CLIENT_URL) {
+  if (process.env.CLIENT_URL && !allowedOrigins.includes(process.env.CLIENT_URL)) {
     allowedOrigins.push(process.env.CLIENT_URL)
   }
 }
 
+console.log('[CORS] Origins permitidas:', allowedOrigins)
+
 app.use(cors({
   origin: function (origin, callback) {
-    // Permite requisições sem origin (mobile apps, Postman, etc)
-    if (!origin) return callback(null, true)
+    // Permite requisições sem origin (mobile apps, Postman, curl, etc)
+    if (!origin) {
+      if (process.env.DEBUG_AUTH === 'true') {
+        console.log('[CORS] Requisição sem origin - permitindo')
+      }
+      return callback(null, true)
+    }
     
     // Verifica se a origin está na lista permitida
     if (allowedOrigins.includes(origin)) {
+      if (process.env.DEBUG_AUTH === 'true') {
+        console.log('[CORS] Origin permitida:', origin)
+      }
       callback(null, true)
     } else {
-      console.warn('[CORS] Origin não permitida:', origin)
+      console.warn('[CORS] Origin NÃO permitida:', origin)
+      console.warn('[CORS] Origins permitidas:', allowedOrigins)
       callback(new Error('Not allowed by CORS'))
     }
   },
-  credentials: true,
-  exposedHeaders: ['Content-Disposition', 'X-Partial-Download', 'X-Downloaded-Count', 'X-Total-Count', 'X-Partial-Success', 'X-Failed-Count']
+  credentials: true, // ✅ CRÍTICO: Permite envio de cookies cross-origin
+  methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+  allowedHeaders: ['Content-Type', 'Authorization', 'Cookie'],
+  exposedHeaders: ['Content-Disposition', 'X-Partial-Download', 'X-Downloaded-Count', 'X-Total-Count', 'X-Partial-Success', 'X-Failed-Count', 'Set-Cookie']
 }))
 
 // Parsers
