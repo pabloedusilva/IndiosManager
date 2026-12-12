@@ -15,6 +15,7 @@ const fiscalConfig = require('../config/fiscal')
 const focusClient = require('./FocusNFeClient')
 const pool = require('../config/database')
 const { verificarPrazoCancelamento, traduzirErroSEFAZ } = require('../utils/fiscalHelpers')
+const { resolverUrlFiscal } = require('../utils/urlSegura')
 
 class NotaFiscalService {
   
@@ -112,14 +113,6 @@ class NotaFiscalService {
         payload.formas_pagamento[0].valor_pagamento = parseFloat(pedido.valor_recebido)
       }
       
-      // Log do payload apenas em modo debug
-      if (fiscalConfig.DEBUG) {
-        console.log('[NotaFiscalService] Payload enviado para Focus NFe:')
-        console.log(JSON.stringify(payload, null, 2))
-        console.log('[NotaFiscalService] Ambiente:', fiscalConfig.ENV)
-        console.log('[NotaFiscalService] API URL:', fiscalConfig.API_BASE_URL)
-      }
-      
       // 5. Criar registro inicial no banco (status: emitindo)
       const referencia = `pedido_${pedidoId}_${Date.now()}` // Referência única
       
@@ -182,7 +175,7 @@ class NotaFiscalService {
       }
       
     } catch (error) {
-      console.error('[NotaFiscalService.emitir] Erro:', error)
+      console.error('[NotaFiscalService.emitir] Erro:', error.message)
       throw error
     }
   }
@@ -253,7 +246,7 @@ class NotaFiscalService {
       return notaAtualizada
       
     } catch (error) {
-      console.error('[NotaFiscalService.consultarStatus] Erro:', error)
+      console.error('[NotaFiscalService.consultarStatus] Erro:', error.message)
       throw error
     }
   }
@@ -419,7 +412,7 @@ class NotaFiscalService {
       
     } catch (error) {
       await client.query('ROLLBACK')
-      console.error('[NotaFiscalService.cancelar] Erro:', error)
+      console.error('[NotaFiscalService.cancelar] Erro:', error.message)
       throw error
     } finally {
       client.release()
@@ -449,7 +442,7 @@ class NotaFiscalService {
       // Se já temos o caminho do XML salvo, usar ele
       if (nota.xmlNfe) {
         try {
-          const xml = focusClient.downloadXMLPorCaminho(nota.xmlNfe)
+          const xml = await focusClient.downloadXMLPorCaminho(nota.xmlNfe)
           return xml
         } catch (error) {
           console.warn('[downloadXML] Erro ao baixar via caminho salvo, tentando via referência:', error.message)
@@ -467,7 +460,7 @@ class NotaFiscalService {
       const resultado = await focusClient.consultarNFCe(referencia)
       
       if (resultado.data.caminho_xml_nota_fiscal) {
-        const xml = focusClient.downloadXMLPorCaminho(resultado.data.caminho_xml_nota_fiscal)
+        const xml = await focusClient.downloadXMLPorCaminho(resultado.data.caminho_xml_nota_fiscal)
         
         // Atualizar o caminho no banco para próximas consultas
         await NotaFiscalModel.atualizar(notaId, {
@@ -480,7 +473,7 @@ class NotaFiscalService {
       throw new Error('XML não disponível para esta nota')
       
     } catch (error) {
-      console.error('[NotaFiscalService.downloadXML] Erro:', error)
+      console.error('[NotaFiscalService.downloadXML] Erro:', error.message)
       throw error
     }
   }
@@ -551,7 +544,7 @@ class NotaFiscalService {
     console.warn(`[NotaFiscalService] Timeout de ${timeoutMs}ms atingido. Iniciando polling em background`)
     
     this._pollingBackgroundAutorizacao(referencia, notaId).catch(err => {
-      console.error('[NotaFiscalService] Erro no polling em background:', err)
+      console.error('[NotaFiscalService] Erro no polling em background:', err.message)
     })
     
     return await NotaFiscalModel.buscarPorId(notaId)
@@ -633,16 +626,13 @@ class NotaFiscalService {
       
       const fiscalConfig = require('../config/fiscal')
       
-      // Para NFC-e, o DANFE é um HTML hospedado na Focus NFe
+      // Para NFC-e, o DANFE é um HTML hospedado na Focus NFe.
+      // Caminho relativo resolve contra a base oficial; URL
+      // absoluta precisa ser https pública (anti open-redirect).
       if (nota.danfeUrl) {
-        // Se já é uma URL completa, retornar direto
-        if (nota.danfeUrl.startsWith('http')) {
-          return nota.danfeUrl
-        }
-        
-        // Se é caminho relativo, construir URL completa
-        const baseUrl = fiscalConfig.API_BASE_URL
-        return `${baseUrl}${nota.danfeUrl}`
+        const url = resolverUrlFiscal(nota.danfeUrl, fiscalConfig.API_BASE_URL)
+        if (url) return url
+        throw new Error('URL do DANFE inválida')
       }
       
       // Se não tiver URL salva, buscar via API
@@ -662,19 +652,15 @@ class NotaFiscalService {
           danfe_url: danfePath
         })
         
-        // Construir URL completa se for caminho relativo
-        if (danfePath.startsWith('http')) {
-          return danfePath
-        } else {
-          const baseUrl = fiscalConfig.API_BASE_URL
-          return `${baseUrl}${danfePath}`
-        }
+        const url = resolverUrlFiscal(danfePath, fiscalConfig.API_BASE_URL)
+        if (url) return url
+        throw new Error('URL do DANFE inválida')
       }
       
       throw new Error('DANFE não disponível para esta nota')
       
     } catch (error) {
-      console.error('[NotaFiscalService.downloadDANFE] Erro:', error)
+      console.error('[NotaFiscalService.downloadDANFE] Erro:', error.message)
       throw error
     }
   }

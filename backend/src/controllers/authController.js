@@ -6,10 +6,18 @@
 const bcrypt = require('bcryptjs')
 const jwt    = require('jsonwebtoken')
 const UsuarioModel = require('../models/UsuarioModel')
+const { parseExpiracaoSegundos } = require('../utils/expiracaoSessao')
 
 const JWT_SECRET     = process.env.JWT_SECRET
-const JWT_EXPIRES_IN = process.env.JWT_EXPIRES_IN || '7d'
 const IS_PROD        = process.env.NODE_ENV === 'production'
+
+// Prazo da sessão com teto de 7 dias (token e cookie iguais)
+const SESSAO_SEGUNDOS = parseExpiracaoSegundos(process.env.JWT_EXPIRES_IN || '7d')
+
+// Hash bcrypt válido (custo 12) de uma senha dummy: comparar
+// contra ele quando o usuário não existe iguala o tempo de
+// resposta e não revela se o usuário existe.
+const HASH_DUMMY = '$2b$12$cZPRjhac.x/4aTFQjm29nOozrZ/UAd.hWJJgtpmnzUBHii1LXNhAS'
 
 /**
  * Configuração do cookie de autenticação
@@ -30,7 +38,8 @@ function cookieOptions() {
     secure:   IS_PROD,                  // HTTPS only em produção (obrigatório para sameSite: none)
     sameSite: IS_PROD ? 'none' : 'lax', // 'none' permite cross-site (mobile/PWA/Safari iOS)
     path:     '/',
-    maxAge:   7 * 24 * 60 * 60 * 1000,  // 7 dias em ms
+    maxAge:   SESSAO_SEGUNDOS * 1000,  // mesmo prazo do token (teto de 7 dias)
+    // domain não é especificado para funcionar em subdomínios
   }
 
   // Log detalhado para debug em mobile (Safari/iOS)
@@ -44,16 +53,11 @@ function cookieOptions() {
 // ── POST /api/auth/login ──────────────────────────────────────
 async function login(req, res, next) {
   try {
-    const { usuario, senha } = req.body
+    const { usuario, senha } = req.body || {}
 
-    // Log para debug em mobile
-    if (process.env.DEBUG_AUTH === 'true') {
-      console.log('[Auth] Tentativa de login:', usuario)
-      console.log('[Auth] IS_PROD:', IS_PROD)
-      console.log('[Auth] Cookie options:', cookieOptions())
-    }
-
-    if (!usuario || !senha) {
+    if (typeof usuario !== 'string' || typeof senha !== 'string' ||
+        !usuario.trim() || !senha ||
+        usuario.trim().length > 64 || senha.length > 256) {
       return res.status(400).json({
         success: false,
         message: 'Usuário e senha são obrigatórios.',
@@ -65,7 +69,7 @@ async function login(req, res, next) {
     // Compara mesmo se user não existe (para evitar timing attacks)
     const senhaValida = user
       ? await bcrypt.compare(senha, user.senha_hash)
-      : await bcrypt.compare(senha, '$2a$12$invalidhashfortimingnull00000000000000000000000000000')
+      : await bcrypt.compare(senha, HASH_DUMMY)
 
     if (!user || !senhaValida) {
       return res.status(401).json({
@@ -77,15 +81,10 @@ async function login(req, res, next) {
     const token = jwt.sign(
       { sub: user.id, usuario: user.usuario, role: user.role },
       JWT_SECRET,
-      { algorithm: 'HS256', expiresIn: JWT_EXPIRES_IN },
+      { algorithm: 'HS256', expiresIn: SESSAO_SEGUNDOS },
     )
 
     res.cookie('auth_token', token, cookieOptions())
-
-    if (process.env.DEBUG_AUTH === 'true') {
-      console.log('[Auth] Login bem-sucedido:', user.usuario)
-      console.log('[Auth] Token gerado e cookie enviado')
-    }
 
     return res.json({
       success: true,
@@ -93,9 +92,6 @@ async function login(req, res, next) {
       usuario: { id: user.id, usuario: user.usuario, role: user.role },
     })
   } catch (err) {
-    if (process.env.DEBUG_AUTH === 'true') {
-      console.error('[Auth] Erro no login:', err.message)
-    }
     next(err)
   }
 }
@@ -133,13 +129,21 @@ async function me(req, res, next) {
 //  Exige a senha atual para qualquer alteração (MFA leve)
 async function atualizarConfiguracoes(req, res, next) {
   try {
-    const { senhaAtual, novoUsuario, novaSenha } = req.body
+    const { senhaAtual, novoUsuario, novaSenha } = req.body || {}
 
     // ── Validações de entrada ──────────────────────────────
-    if (!senhaAtual) {
+    if (typeof senhaAtual !== 'string' || !senhaAtual || senhaAtual.length > 256) {
       return res.status(400).json({
         success: false,
         message: 'A senha atual é obrigatória para alterar as configurações.',
+      })
+    }
+
+    if ((novoUsuario !== undefined && typeof novoUsuario !== 'string') ||
+        (novaSenha !== undefined && typeof novaSenha !== 'string')) {
+      return res.status(400).json({
+        success: false,
+        message: 'Dados inválidos.',
       })
     }
 
@@ -169,10 +173,13 @@ async function atualizarConfiguracoes(req, res, next) {
       }
     }
 
-    if (alterarSenha && novaSenha.length < 6) {
+    // Senha nova: mínimo de 10 caracteres e máximo de 72 bytes
+    // (limite do bcrypt). Vale só para trocas futuras; a senha
+    // atual continua funcionando como está.
+    if (alterarSenha && (novaSenha.length < 10 || Buffer.byteLength(novaSenha, 'utf8') > 72)) {
       return res.status(400).json({
         success: false,
-        message: 'A nova senha deve ter no mínimo 6 caracteres.',
+        message: 'A nova senha deve ter no mínimo 10 caracteres e no máximo 72 bytes.',
       })
     }
 
@@ -219,7 +226,7 @@ async function atualizarConfiguracoes(req, res, next) {
     const token = jwt.sign(
       { sub: user.id, usuario: usuarioFinal, role: user.role },
       JWT_SECRET,
-      { algorithm: 'HS256', expiresIn: JWT_EXPIRES_IN },
+      { algorithm: 'HS256', expiresIn: SESSAO_SEGUNDOS },
     )
     res.cookie('auth_token', token, cookieOptions())
 
@@ -233,4 +240,4 @@ async function atualizarConfiguracoes(req, res, next) {
   }
 }
 
-module.exports = { login, logout, me, atualizarConfiguracoes }
+module.exports = { login, logout, me, atualizarConfiguracoes, parseExpiracaoSegundos }

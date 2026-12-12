@@ -11,13 +11,17 @@
 
 const router             = require('express').Router()
 const produtosController = require('../controllers/produtosController')
-const { validarProduto } = require('../middlewares/validators')
+const { validarProduto, validarIdParam } = require('../middlewares/validators')
+const { requireAuth } = require('../middlewares/authMiddleware')
+
+// Todas as rotas de produtos exigem autenticação
+router.use(requireAuth)
 
 router.get('/',                             produtosController.listar)
-router.get('/:id',                          produtosController.buscarPorId)
+router.get('/:id',       validarIdParam(),  produtosController.buscarPorId)
 router.post('/',         validarProduto,    produtosController.criar)
-router.put('/:id',       validarProduto,    produtosController.editar)
-router.patch('/:id/disponibilidade',        produtosController.toggleDisponibilidade)
-router.delete('/:id',                       produtosController.remover)
+router.put('/:id',       validarIdParam(), validarProduto, produtosController.editar)
+router.patch('/:id/disponibilidade', validarIdParam(), produtosController.toggleDisponibilidade)
+router.delete('/:id',    validarIdParam(),  produtosController.remover)
 
 module.exports = router

@@ -18,8 +18,8 @@ const listar = async (req, res, next) => {
 // Body: { nome }
 const criar = async (req, res, next) => {
   try {
-    const { nome } = req.body
-    if (!nome || !nome.trim()) {
+    const { nome } = req.body || {}
+    if (typeof nome !== 'string' || !nome.trim() || nome.trim().length > 80) {
       return res.status(422).json({ success: false, message: 'Nome da categoria é obrigatório.' })
     }
     const existente = await CategoriaModel.findByNome(nome.trim())

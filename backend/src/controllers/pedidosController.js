@@ -11,13 +11,14 @@
 // =============================================================
 
 const PedidoModel = require('../models/PedidoModel')
+const { detalheErro } = require('../middlewares/security')
 
 // GET /api/pedidos
 // Query opcionais: status, periodo (hoje|7d|30d), busca (nome ou número)
 const listar = async (req, res, next) => {
   try {
-    // TODO: passar filtros de req.query para o model/query
-    const pedidos = await PedidoModel.findAll(req.query)
+    const { status, periodo, busca } = req.query
+    const pedidos = await PedidoModel.findAll({ status, periodo, busca })
     res.json({ success: true, data: pedidos })
   } catch (err) {
     next(err)
@@ -50,7 +51,8 @@ const buscarPorId = async (req, res, next) => {
 // Body: { nomeCliente, observacoes, itens: [{ produtoId, nomeProduto, quantidade, precoUnitario }] }
 const criar = async (req, res, next) => {
   try {
-    const novoPedido = await PedidoModel.create(req.body)
+    const { nomeCliente, observacoes, itens } = req.body
+    const novoPedido = await PedidoModel.create({ nomeCliente, observacoes, itens })
     res.status(201).json({ success: true, data: novoPedido })
   } catch (err) {
     next(err)
@@ -92,6 +94,9 @@ const adicionarItens = async (req, res, next) => {
     if (err.message.includes('finalizado ou cancelado')) {
       return res.status(400).json({ success: false, message: err.message })
     }
+    if (err.exporMensagem) {
+      return res.status(err.status || 400).json({ success: false, message: err.message })
+    }
     next(err)
   }
 }
@@ -115,12 +120,25 @@ const marcarPronto = async (req, res, next) => {
 const finalizar = async (req, res, next) => {
   try {
     const { formaPagamento, valorRecebido, troco } = req.body
-    const pedido = await PedidoModel.finalizar(req.params.id, {
+    const { pedido, transicionou } = await PedidoModel.finalizar(req.params.id, {
       formaPagamento,
       valorRecebido,
       troco,
     })
     if (!pedido) return res.status(404).json({ success: false, message: 'Pedido não encontrado.' })
+
+    // Finalização repetida: não altera pagamento nem reemite nota
+    if (!transicionou) {
+      return res.json({
+        success: true,
+        data: pedido,
+        nfe: {
+          emitida: false,
+          jaFinalizado: true,
+          mensagem: 'Pedido já estava finalizado',
+        },
+      })
+    }
     
     // ─── Emissão automática de NFe após finalização ───────────────────────
     // Se falhar, não bloqueia a finalização do pedido
@@ -129,11 +147,11 @@ const finalizar = async (req, res, next) => {
       
       const nota = await NotaFiscalService.emitir(
         req.params.id,
-        req.usuario?.id || 1,
+        req.usuario.id, // requireAuth garante o usuário (sem fallback)
         {
-          cpfDestinatario: req.body.cpfCliente || null,
+          cpfDestinatario: typeof req.body.cpfCliente === 'string' ? req.body.cpfCliente : null,
           ufDestinatario: 'MG',
-          observacoes: req.body.observacoes || null
+          observacoes: typeof req.body.observacoes === 'string' ? req.body.observacoes : null
         }
       )
       
@@ -160,7 +178,7 @@ const finalizar = async (req, res, next) => {
           emitida: false,
           erro: true,
           mensagem: 'Pedido finalizado com sucesso',
-          detalhes: nfeError.message,
+          ...(detalheErro(nfeError) ? { detalhes: detalheErro(nfeError) } : {}),
           observacao: 'A nota pode ser emitida manualmente em Contabilidade'
         }
       })

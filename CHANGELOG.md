@@ -5,7 +5,195 @@ Todas as mudanças notáveis deste projeto são documentadas aqui.
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.0/)
 e este projeto segue [Semantic Versioning](https://semver.org/lang/pt-BR/).
 
+## [2.13.1](https://github.com/pabloedusilva/IndiosManager/compare/v2.13.0...v2.13.1) (2026-12-12)
+
+### Correções de Bugs
+
+* **frontend:** adiciona cabeçalhos de segurança e protege o cache da PWA ([c1c045b](https://github.com/pabloedusilva/IndiosManager/commit/c1c045b3455bcaa015a07d80b62fbd38eafe4999))
+* **tests:** adiciona jsdom como devDependency na raiz para resolver erro do workspace ([ea9f14f](https://github.com/pabloedusilva/IndiosManager/commit/ea9f14fe72d72c92660b26f03f77c75d2ddafa23))
+* **backend:** protege rotas internas e endurece a segurança da API ([27a7925](https://github.com/pabloedusilva/IndiosManager/commit/27a792579fde6699d5e482096bb84a8a85fab5bb))
+
+### Documentação
+
+* adiciona política de segurança e checklist operacional ([268a657](https://github.com/pabloedusilva/IndiosManager/commit/268a657322875ca02bb049da0709ea2937d05b40))
+* sincronizar CHANGELOG.md com releases do GitHub [skip ci] ([977f481](https://github.com/pabloedusilva/IndiosManager/commit/977f481a179305d50c0bd6fa014cd7a3406125f6))
+
+### CI/CD
+
+* adiciona atualizações automáticas de dependências ([e8ef167](https://github.com/pabloedusilva/IndiosManager/commit/e8ef16745a08b218b7f7dcf0e51227d09605cec9))
+* corrige validação de commits no workflow de release ([03c121e](https://github.com/pabloedusilva/IndiosManager/commit/03c121e0735d3772f626541a646db47077e11639))
+
+### Manutenção
+
+* **config:** protege arquivos de ambiente e sincroniza dependências ([b0d6938](https://github.com/pabloedusilva/IndiosManager/commit/b0d6938c57f52bbb936c53674d7d9f5db02f3e04))
+* sincronizar versões dos package.json para v2.12.3 [skip ci] ([d643cf1](https://github.com/pabloedusilva/IndiosManager/commit/d643cf17ab9b30bee6f55f133a6bb65e41c0d6b0))
+* sincronizar versões dos package.json para v2.13.0 [skip ci] ([fac28f0](https://github.com/pabloedusilva/IndiosManager/commit/fac28f058882c98574fd5b6c7e54e84b5f178913))
+
 Histórico completo de releases do projeto.
+
+## v2.13.0 (11/12/2026)
+
+[Ver release](https://github.com/pabloedusilva/IndiosManager/releases/tag/v2.13.0)
+
+[2.13.0](https://github.com/pabloedusilva/IndiosManager/compare/v2.12.3...v2.13.0) (2026-12-11)
+
+## [2.13.0](https://github.com/pabloedusilva/IndiosManager/compare/v2.12.3...v2.13.0) (2026-12-11)
+
+
+### Novas Funcionalidades
+
+* atualizar domínio e corrigir autenticação mobile ([86a843f](https://github.com/pabloedusilva/IndiosManager/commit/86a843fb53ecffb46344566efda21c8402b4603c))
+
+## v2.12.3 (11/12/2026)
+
+[Ver release](https://github.com/pabloedusilva/IndiosManager/releases/tag/v2.12.3)
+
+[2.12.3](https://github.com/pabloedusilva/IndiosManager/compare/v2.12.2...v2.12.3) (2026-12-11)
+
+## [2.12.3](https://github.com/pabloedusilva/IndiosManager/compare/v2.12.2...v2.12.3) (2026-12-11)
+
+
+### Correções de Bugs
+
+* **auth:** aprimora diagnóstico e corrige autenticação mobile ([71c4638](https://github.com/pabloedusilva/IndiosManager/commit/71c4638d11c475d8eeae12bfdf49d13cb28fd8bb))
+
+
+### Manutenção
+
+* sincronizar versões dos package.json para v2.12.1 [skip ci] ([f269d31](https://github.com/pabloedusilva/IndiosManager/commit/f269d31a79311dc8a48c95e28675c0d4dc05f11b))
+* sincronizar versões dos package.json para v2.12.2 [skip ci] ([4c51fd9](https://github.com/pabloedusilva/IndiosManager/commit/4c51fd99e06e9f9a7dff1a5ff3211964ac9a5fce))
+
+## v2.12.2 (11/12/2026)
+
+[Ver release](https://github.com/pabloedusilva/IndiosManager/releases/tag/v2.12.2)
+
+[2.12.2](https://github.com/pabloedusilva/IndiosManager/compare/v2.12.1...v2.12.2) (2026-12-11)
+
+## [2.12.2](https://github.com/pabloedusilva/IndiosManager/compare/v2.12.1...v2.12.2) (2026-12-11)
+
+
+### Correções de Bugs
+
+* **auth:** corrige autenticação mobile e configurações de CORS ([b60aed4](https://github.com/pabloedusilva/IndiosManager/commit/b60aed403dc3001dbe9b4fba297eca76861d63a6))
+
+
+### Manutenção
+
+* sincronizar versões dos package.json para v2.12.0 [skip ci] ([7ee6020](https://github.com/pabloedusilva/IndiosManager/commit/7ee60205b37b32220b31d9911d0de1f7ae74839f))
+
+## v2.12.1 (11/12/2026)
+
+[Ver release](https://github.com/pabloedusilva/IndiosManager/releases/tag/v2.12.1)
+
+[2.12.1](https://github.com/pabloedusilva/IndiosManager/compare/v2.12.0...v2.12.1) (2026-12-11)
+
+## [2.12.1](https://github.com/pabloedusilva/IndiosManager/compare/v2.12.0...v2.12.1) (2026-12-11)
+
+
+### Correções de Bugs
+
+* **relatorios:** corrige rotas e validações do sistema de relatórios ([03dd50f](https://github.com/pabloedusilva/IndiosManager/commit/03dd50f6bc7ac3bd0349de3bb2e9d2955422c35d))
+
+## v2.12.0 (18/10/2026)
+
+[Ver release](https://github.com/pabloedusilva/IndiosManager/releases/tag/v2.12.0)
+
+[2.12.0](https://github.com/pabloedusilva/IndiosManager/compare/v2.11.1...v2.12.0) (2026-10-18)
+
+## [2.12.0](https://github.com/pabloedusilva/IndiosManager/compare/v2.11.1...v2.12.0) (2026-10-18)
+
+
+### Novas Funcionalidades
+
+* aprimora funcionalidade de geração do relatório mensal ([e793273](https://github.com/pabloedusilva/IndiosManager/commit/e793273f24f056dd0f4769f18e50f465c05bb4e6))
+
+
+### Correções de Bugs
+
+* corrige instalação de dependências nos workflows CI/CD ([0c7364e](https://github.com/pabloedusilva/IndiosManager/commit/0c7364e5eb8db39eb2bcf6e6a6d5880d973bd5c0))
+
+
+### Documentação
+
+* sincronizar CHANGELOG.md com releases do GitHub [skip ci] ([e3c22cc](https://github.com/pabloedusilva/IndiosManager/commit/e3c22cc5f590102f1849b14c8f3acb8719ec61bf))
+
+
+### Manutenção
+
+* sincronizar versões dos package.json para v2.11.1 [skip ci] ([d7890cd](https://github.com/pabloedusilva/IndiosManager/commit/d7890cd458c140d91cf5347149b214b1ff7e2ccf))
+
+## v2.11.1 (20/09/2026)
+
+[Ver release](https://github.com/pabloedusilva/IndiosManager/releases/tag/v2.11.1)
+
+[2.11.1](https://github.com/pabloedusilva/IndiosManager/compare/v2.11.0...v2.11.1) (2026-09-20)
+
+## [2.11.1](https://github.com/pabloedusilva/IndiosManager/compare/v2.11.0...v2.11.1) (2026-09-20)
+
+
+### Correções de Bugs
+
+* corrigir rodapé do login e loader ([59d73c7](https://github.com/pabloedusilva/IndiosManager/commit/59d73c7d0ed504d67bd103ef8c456f362bb45ef6))
+
+
+### Manutenção
+
+* sincronizar versões dos package.json para v2.11.0 [skip ci] ([1cf2974](https://github.com/pabloedusilva/IndiosManager/commit/1cf2974c83932b912ccdf97f47ae2f9443724956))
+
+
+### Estilo
+
+* atualizar estilo do botão de download de XMLs ([edb27d9](https://github.com/pabloedusilva/IndiosManager/commit/edb27d99946b0b8cf9bc438e7ccd390848e8e6aa))
+
+## v2.11.0 (20/09/2026)
+
+[Ver release](https://github.com/pabloedusilva/IndiosManager/releases/tag/v2.11.0)
+
+[2.11.0](https://github.com/pabloedusilva/IndiosManager/compare/v2.10.0...v2.11.0) (2026-09-20)
+
+## [2.11.0](https://github.com/pabloedusilva/IndiosManager/compare/v2.10.0...v2.11.0) (2026-09-20)
+
+
+### Novas Funcionalidades
+
+* adicionar geração automática de relatórios mensais ([e8d5a9f](https://github.com/pabloedusilva/IndiosManager/commit/e8d5a9fd32d7b00d454a6c4c1c16ec1e49b79caf))
+
+
+### Correções de Bugs
+
+* corrigir paginação e filtro de período das notas fiscais ([a793a68](https://github.com/pabloedusilva/IndiosManager/commit/a793a6841ae8bfe5dcf1699d7911ba9e5fbcc836))
+
+
+### Documentação
+
+* sincronizar CHANGELOG.md com releases do GitHub [skip ci] ([87fc2e9](https://github.com/pabloedusilva/IndiosManager/commit/87fc2e98e62f446386a098306d422d653e095075))
+
+
+### Manutenção
+
+* forçar nova build do CI ([3fea591](https://github.com/pabloedusilva/IndiosManager/commit/3fea59192b065357203505e32ee5965587ed2afd))
+* mesclar branch 'develop' na main ([5ee5111](https://github.com/pabloedusilva/IndiosManager/commit/5ee511154d318c25b9ca1346f9942a13b906e080))
+
+## v2.10.0 (04/09/2026)
+
+[Ver release](https://github.com/pabloedusilva/IndiosManager/releases/tag/v2.10.0)
+
+[2.10.0](https://github.com/pabloedusilva/IndiosManager/compare/v2.9.0...v2.10.0) (2026-09-04)
+
+## [2.10.0](https://github.com/pabloedusilva/IndiosManager/compare/v2.9.0...v2.10.0) (2026-09-04)
+
+
+### Novas Funcionalidades
+
+* **notas-fiscais:** implementa backup de DANFEs e XMLs via Focus NFe ([e810d98](https://github.com/pabloedusilva/IndiosManager/commit/e810d98a31b491f8591f90ddd3fedc5083b70431))
+
+
+### Manutenção
+
+* **config:** atualiza nome da aplicação e corrige CORS ([244fec9](https://github.com/pabloedusilva/IndiosManager/commit/244fec999784b132c68352f8bca3e4049086772d))
+* resolve conflitos do merge ([03438f2](https://github.com/pabloedusilva/IndiosManager/commit/03438f2e0a0364bd27de23df40eb1371332bf492))
+* restaura versão estável e atualiza nomes das guias ([de01215](https://github.com/pabloedusilva/IndiosManager/commit/de01215d9ebb174940659bfa9cbaca1332efc448))
+* sincronizar versões dos package.json para v2.9.0 [skip ci] ([1a4291c](https://github.com/pabloedusilva/IndiosManager/commit/1a4291c1f4a126edb46d487976e7b50ce4f841e5))
 
 ## v2.9.0 (30/08/2026)
 

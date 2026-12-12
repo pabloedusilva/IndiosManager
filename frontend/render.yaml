@@ -3,6 +3,12 @@
 #
 #  · Define como o Render deve fazer o build e deploy
 #  · Static Site com React + Vite
+#  · Headers de segurança e regras de cache do site estático
+#
+#  A CSP começa em modo Report-Only: o navegador apenas relata
+#  violações, sem bloquear nada. Depois de um período de
+#  observação sem violações legítimas, trocar o nome do header
+#  para "Content-Security-Policy" para ativar a proteção.
 # =============================================================
 
 services:
@@ -18,3 +24,53 @@ services:
       - type: rewrite
         source: /*
         destination: /index.html
+    headers:
+      # ── Segurança ──────────────────────────────────────────
+      # CSP compatível com as origens reais do app: Google Fonts,
+      # API de produção e mídia da própria origem (data:/blob:
+      # para downloads e pré-visualizações geradas no navegador).
+      # 'unsafe-inline' em style-src é necessário pelos estilos
+      # inline do React e do react-hot-toast.
+      - path: /*
+        name: Content-Security-Policy-Report-Only
+        value: "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' https://api.indios.onrender.com; worker-src 'self'; manifest-src 'self'; frame-src 'none'; frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self'"
+      - path: /*
+        name: X-Frame-Options
+        value: DENY
+      - path: /*
+        name: X-Content-Type-Options
+        value: nosniff
+      - path: /*
+        name: Referrer-Policy
+        value: strict-origin-when-cross-origin
+      # Recursos não utilizados ficam desligados; autoplay (vídeo
+      # do loader), clipboard-write (copiar chave de acesso) e
+      # fullscreen continuam permitidos para a própria origem.
+      - path: /*
+        name: Permissions-Policy
+        value: "accelerometer=(), autoplay=(self), camera=(), clipboard-write=(self), display-capture=(), encrypted-media=(), fullscreen=(self), geolocation=(), gyroscope=(), magnetometer=(), microphone=(), midi=(), payment=(), picture-in-picture=(), publickey-credentials-get=(), screen-wake-lock=(), usb=(), xr-spatial-tracking=()"
+
+      # ── Cache ──────────────────────────────────────────────
+      # Assets do Vite têm hash no nome: podem ficar em cache
+      # por 1 ano sem risco de servir versão antiga.
+      - path: /assets/*
+        name: Cache-Control
+        value: public, max-age=31536000, immutable
+      # HTML, service worker e manifest precisam ser sempre
+      # revalidados para o app atualizar sem ficar preso em
+      # versão antiga.
+      - path: /
+        name: Cache-Control
+        value: no-cache
+      - path: /index.html
+        name: Cache-Control
+        value: no-cache
+      - path: /sw.js
+        name: Cache-Control
+        value: no-cache
+      - path: /registerSW.js
+        name: Cache-Control
+        value: no-cache
+      - path: /manifest.webmanifest
+        name: Cache-Control
+        value: no-cache

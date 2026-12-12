@@ -8,9 +8,14 @@
 
 const router               = require('express').Router()
 const categoriasController = require('../controllers/categoriasController')
+const { validarCategoria, validarIdParam } = require('../middlewares/validators')
+const { requireAuth } = require('../middlewares/authMiddleware')
+
+// Todas as rotas de categorias exigem autenticação
+router.use(requireAuth)
 
 router.get('/',      categoriasController.listar)
-router.post('/',     categoriasController.criar)
-router.delete('/:id', categoriasController.remover)
+router.post('/',     validarCategoria, categoriasController.criar)
+router.delete('/:id', validarIdParam(), categoriasController.remover)
 
 module.exports = router

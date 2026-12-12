@@ -53,7 +53,7 @@ class AuditLogFiscalModel {
       return result.rows[0].id
     } catch (error) {
       // Não lançar erro para não quebrar fluxo principal
-      console.error('[AuditLogFiscalModel] Erro ao registrar log:', error)
+      console.error('[AuditLogFiscalModel] Erro ao registrar log:', error.message)
       return null
     }
   }
@@ -121,7 +121,7 @@ class AuditLogFiscalModel {
         limite
       }
     } catch (error) {
-      console.error('[AuditLogFiscalModel] Erro ao listar:', error)
+      console.error('[AuditLogFiscalModel] Erro ao listar:', error.message)
       throw error
     }
   }
@@ -142,7 +142,7 @@ class AuditLogFiscalModel {
       const result = await pool.query(query, [entidade, entidadeId])
       return result.rows
     } catch (error) {
-      console.error('[AuditLogFiscalModel] Erro ao buscar por entidade:', error)
+      console.error('[AuditLogFiscalModel] Erro ao buscar por entidade:', error.message)
       throw error
     }
   }

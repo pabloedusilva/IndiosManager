@@ -1,30 +1,34 @@
 {
   "name": "indios-churrasco-gourmet-api",
-  "version": "2.9.0",
+  "version": "2.13.1",
   "description": "API REST — Índios Churrasco Gourmet",
   "main": "src/server.js",
+  "engines": {
+    "node": ">=18"
+  },
   "scripts": {
     "dev": "cross-env NODE_OPTIONS='--dns-result-order=ipv4first' nodemon src/server.js",
     "start": "node src/server.js",
     "sync:release": "node scripts/sync-release-to-db.js",
-    "test:run": "echo 'No tests configured' && exit 0"
+    "test": "node --test src/test/security.test.js src/test/validators.test.js src/test/urlSegura.test.js",
+    "test:run": "node --test src/test/security.test.js src/test/validators.test.js src/test/urlSegura.test.js"
   },
   "dependencies": {
     "axios": "^1.15.0",
     "bcryptjs": "^3.0.3",
     "cookie-parser": "^1.4.7",
     "cors": "^2.8.5",
-    "cross-env": "^10.1.0",
     "dotenv": "^16.4.5",
     "express": "^4.19.2",
     "express-rate-limit": "^8.3.2",
     "express-validator": "^7.2.0",
+    "helmet": "^8.1.0",
     "jsonwebtoken": "^9.0.3",
-    "node-cron": "^4.6.0",
     "pdfkit": "^0.18.0",
     "pg": "^8.21.0"
   },
   "devDependencies": {
+    "cross-env": "^10.1.0",
     "nodemon": "^3.1.7"
   }
 }
