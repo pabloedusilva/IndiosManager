@@ -9,7 +9,6 @@
 
 import { createContext, useContext, useState, useEffect, useRef } from 'react'
 import { useBackendStatus } from '../hooks/useBackendStatus'
-import packageJson from '../../package.json'
 
 const ConnectionContext = createContext(null)
 
@@ -154,9 +153,9 @@ export function ConnectionProvider({ children }) {
 
           {/* ── Footer ─────────────────────────────────────────── */}
           <div className="grid grid-cols-3 items-center px-6 pb-4">
-            {/* Nome e Versão (esquerda) */}
+            {/* Nome do sistema (esquerda) — sem versão em tela pública */}
             <span className="text-[10px] text-white/40 font-mono leading-none">
-              Índio's Manager v{packageJson.version}
+              Índio's Manager
             </span>
 
             {/* Créditos (centro absoluto) */}

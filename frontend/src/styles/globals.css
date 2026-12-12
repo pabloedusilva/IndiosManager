@@ -469,3 +469,36 @@ html.dark ::-webkit-scrollbar-thumb {
 }
 
 
+
+/* ─── Acessibilidade — foco visível no teclado ─────────────── */
+/* Inputs já têm anel de foco próprio (.input-field); aqui o
+   contorno vale para links, botões e demais elementos focáveis
+   quando a navegação é por teclado. */
+a:focus-visible,
+button:focus-visible,
+summary:focus-visible,
+[role="button"]:focus-visible,
+[tabindex]:focus-visible {
+  outline: 2px solid #E8650A;
+  outline-offset: 2px;
+}
+
+/* ─── Acessibilidade — movimento reduzido ──────────────────── */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation: none !important;
+  }
+}
