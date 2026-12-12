@@ -5,6 +5,21 @@ Todas as mudanças notáveis deste projeto são documentadas aqui.
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.0/)
 e este projeto segue [Semantic Versioning](https://semver.org/lang/pt-BR/).
 
+## [2.13.2](https://github.com/pabloedusilva/IndiosManager/compare/v2.13.1...v2.13.2) (2026-12-12)
+
+### Correções de Bugs
+
+* **auth:** corrige autenticação no Safari/iOS mantendo segurança ([4b49acd](https://github.com/pabloedusilva/IndiosManager/commit/4b49acd6e843c42cf7ef084d5d16cc640967a491))
+* **fiscal:** corrige erros 400 nas rotas de notas fiscais ([3effd24](https://github.com/pabloedusilva/IndiosManager/commit/3effd24743270b8d2eac6bcce277a4bff67fc4ae))
+
+### Refatorações
+
+* reestrutura a gestão de pedidos, otimiza funcionalidades e melhora a organização do código ([6774436](https://github.com/pabloedusilva/IndiosManager/commit/677443657a6fd28cab277091dc56821e9c35c9fe))
+
+### Manutenção
+
+* sincronizar versões dos package.json para v2.13.1 [skip ci] ([7190ea3](https://github.com/pabloedusilva/IndiosManager/commit/7190ea30f98c354e088598e2e4d7a325b298e64e))
+
 ## [2.13.1](https://github.com/pabloedusilva/IndiosManager/compare/v2.13.0...v2.13.1) (2026-12-12)
 
 ### Correções de Bugs
