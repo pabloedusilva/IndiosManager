@@ -5,6 +5,16 @@ Todas as mudanças notáveis deste projeto são documentadas aqui.
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.0/)
 e este projeto segue [Semantic Versioning](https://semver.org/lang/pt-BR/).
 
+## [2.13.4](https://github.com/pabloedusilva/IndiosManager/compare/v2.13.3...v2.13.4) (2026-12-12)
+
+### Correções de Bugs
+
+* **notas-fiscais:** corrige validação de ID causando erro 400 com UUIDs válidos ([ca598a8](https://github.com/pabloedusilva/IndiosManager/commit/ca598a8cb8c4255c2d8453ea36b83265324fbce0))
+
+### Manutenção
+
+* sincronizar versões dos package.json para v2.13.2 [skip ci] ([3352799](https://github.com/pabloedusilva/IndiosManager/commit/3352799a50d0f3d77e635fd90b834212b4c2e045))
+
 ## [2.13.3](https://github.com/pabloedusilva/IndiosManager/compare/v2.13.2...v2.13.3) (2026-12-12)
 
 ### Correções de Bugs
