@@ -16,15 +16,29 @@
 # ----------------------------------------------------------
 echo "Verificando arquivos sensiveis..."
 
-if git diff --cached --name-only | grep -qE "^\.env$|^\.env\.local$|^\.env\.production$"; then
+# Bloqueia qualquer .env/.env.* staged, em qualquer pasta, exceto os
+# três arquivos permitidos (mesma lista de exceções do .gitignore):
+#   backend/.env.example, frontend/.env.development, frontend/.env.production
+STAGED_ENV_FILES=$(git diff --cached --name-only --diff-filter=ACM | while IFS= read -r arquivo; do
+  case "$arquivo" in
+    backend/.env.example|frontend/.env.development|frontend/.env.production)
+      # Permitido: modelo do backend e variáveis públicas do frontend
+      ;;
+    .env|.env.*|*/.env|*/.env.*)
+      printf '%s\n' "$arquivo"
+      ;;
+  esac
+done)
+
+if [ -n "$STAGED_ENV_FILES" ]; then
   echo ""
   echo "ERRO: Tentativa de commit de arquivo .env detectada!"
   echo ""
   echo "   Os seguintes arquivos sensíveis estão na staging area:"
-  git diff --cached --name-only | grep -E "^\.env$|^\.env\.local$|^\.env\.production$"
+  echo "$STAGED_ENV_FILES"
   echo ""
   echo "   Para remover da staging area sem perder o conteúdo:"
-  echo "   git reset HEAD .env"
+  echo "   git reset HEAD -- <arquivo>"
   echo ""
   exit 1
 fi
