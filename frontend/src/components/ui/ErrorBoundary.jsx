@@ -38,14 +38,14 @@ export default class ErrorBoundary extends Component {
         role="alert"
         className="min-h-screen flex items-center justify-center bg-brand-bg p-4"
       >
-        <div className="card max-w-sm w-full flex flex-col items-center text-center gap-3 !p-8">
-          <div className="w-14 h-14 rounded-2xl bg-brand-bg border border-brand-border flex items-center justify-center text-brand-orange">
-            <MdErrorOutline size={28} />
+        <div className="max-w-sm w-full flex flex-col items-center text-center gap-4">
+          <div className="w-16 h-16 rounded-2xl bg-brand-orange/10 flex items-center justify-center text-brand-orange">
+            <MdErrorOutline size={32} />
           </div>
-          <h1 className="font-heading text-lg font-bold text-brand-text">
+          <h1 className="font-heading text-xl font-bold text-brand-text">
             Algo deu errado
           </h1>
-          <p className="text-sm text-brand-text-3 leading-relaxed">
+          <p className="text-sm text-brand-text-3 leading-relaxed max-w-xs">
             Ocorreu um erro inesperado. Recarregue a página para
             continuar de onde parou.
           </p>
