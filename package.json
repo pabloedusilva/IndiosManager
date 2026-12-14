@@ -27,13 +27,13 @@
     "@semantic-release/git": "^10.0.1",
     "@semantic-release/github": "^10.3.3",
     "@semantic-release/npm": "^12.0.1",
-    "@semantic-release/release-notes-generator": "^14.0.1",
+    "@semantic-release/release-notes-generator": "^14.1.1",
     "conventional-changelog-conventionalcommits": "^8.0.0",
     "cz-conventional-changelog": "^3.3.0",
     "husky": "^9.1.4",
     "jsdom": "^29.0.2",
     "semantic-release": "^24.0.0",
-    "sharp": "^0.33.5"
+    "sharp": "^0.35.6"
   },
   "config": {
     "commitizen": {
